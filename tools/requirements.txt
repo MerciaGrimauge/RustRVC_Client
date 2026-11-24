@@ -1,0 +1,14 @@
+# Python packages for the model conversion tools (Python 3.10 or later).
+# RVC WebUI itself is not installed from here: clone it separately and pass its folder with
+# --rvc-webui or the environment variable RVC_WEBUI_DIR.
+# The exporter uses torch.onnx.export(..., dynamo=False) (the TorchScript-based exporter).
+torch>=2.5
+numpy
+safetensors    # voice model weights
+scipy          # imported by RVC WebUI's infer_pack
+librosa        # imported by RVC WebUI's rmvpe module (mel filterbank)
+onnx
+onnxruntime    # CPU build is enough for conversion; provides onnxruntime.transformers.float16
+# Optional:
+# torchaudio   # extra reference check for HuBERT
+# faiss-cpu    # to read index files other than IndexFlatL2 (e.g. IVF indexes written by RVC WebUI)

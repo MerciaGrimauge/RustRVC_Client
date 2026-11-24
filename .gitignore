@@ -1,0 +1,61 @@
+# Build output
+/target/
+target/
+**/*.rs.bk
+*.pdb
+
+# User settings (device IDs, personal values)
+rustrvc.json
+rustrvc.json.*
+*.json.bad
+*.json.tmp
+
+# Models and user data (never commit)
+/models/
+models/
+*.onnx
+*.onnx.data
+*.ort
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.index
+*.npy
+*.npz
+*.bin
+
+# Audio
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.m4a
+
+# Runtime libraries (install separately)
+*.dll
+*.exe
+*.lib
+*.so
+*.dylib
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Images (screenshots, voice icons); images for the documentation go in docs/
+*.png
+!docs/**/*.png
+
+# Local secrets
+.env
+
+# Logs, editor and OS files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

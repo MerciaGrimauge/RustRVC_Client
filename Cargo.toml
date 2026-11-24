@@ -1,0 +1,26 @@
+[package]
+name = "rustrvc"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "load-dynamic", "api-31", "cuda"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hound = "3.5"
+rand = "0.9"
+rand_distr = "0.5"
+wasapi = "0.27"
+rtrb = "0.4.1"
+# 入力の AI ノイズ抑制（RNNoise の Rust 版、BSD-3-Clause）。
+# 版を固定し、既定の feature（CLI 用の bin・dasp）は入れない
+nnnoiseless = { version = "=0.5.2", default-features = false }
+# 描画は glow（OpenGL）
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow"] }
+# 声の画像（PNG）の読み込み
+image = { version = "0.25", default-features = false, features = ["png"] }
+# eframe の既定の "winit/default" の代わり（依存先の feature は直接指定できないため）
+winit = { version = "0.30.13", features = ["rwh_06"] }
