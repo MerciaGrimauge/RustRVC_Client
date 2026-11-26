@@ -10,6 +10,9 @@ Input:
 
 Requires RVC WebUI (infer.lib.infer_pack.models_onnx) on sys.path; see
 _common.add_rvc_webui_to_path.
+
+The ONNX export steps (dummy inputs, input names, dynamic axes) follow tools/export_onnx.py of
+RVC WebUI (Copyright (c) 2023 liujing04, 源文雨, Ftps; MIT License, see THIRD_PARTY_NOTICES.md).
 """
 
 import json

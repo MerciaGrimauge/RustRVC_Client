@@ -10,7 +10,9 @@ Inputs:  phone (1,T,768) f32, pitch (1,T) i64, pitchf (1,T) f32, sid (1) i64, rn
          noise (1,NS,1) f32 with NS=(C+L)*upp, phase0 (1,1,1) f32, len_marker (L) f32, ctx_marker (C) f32
 Output:  audio (1,1,L*upp)
 
-SineGenExt follows the computation of SineGen in RVC WebUI (MIT License, see THIRD_PARTY_NOTICES.md).
+Parts of this file are adapted from RVC WebUI (Copyright (c) 2023 liujing04, 源文雨, Ftps; MIT License,
+see THIRD_PARTY_NOTICES.md): SineGenExt follows the computation of SineGen, and SynthStream.forward
+follows the inference path of the synthesizer.
 Requires RVC WebUI on sys.path (the synthesizer comes from infer.lib.infer_pack.models_onnx).
 """
 

@@ -6,9 +6,9 @@ This file lists third-party software used by RustRVC Client. The source code of 
 
 ## 1. Retrieval-based-Voice-Conversion-WebUI (RVC)
 
-The Rust program does not contain RVC's source code (the conversion tools in `tools/` adapt parts of it; see section 4), but its inference pipeline is implemented to match the method of RVC v2 (for example the 48 Hz high-pass filter coefficients, the RMVPE pitch decoding, the coarse-pitch formula, the feature retrieval blending and the `protect` handling). The models it runs are expected to be exported from RVC v2 models.
+The Rust program does not contain RVC's source code (the conversion tools in `tools/` adapt parts of it; see section 4), but its inference pipeline is implemented to match the method of RVC v2 (for example the 48 Hz high-pass filter coefficients, the RMVPE pitch decoding, the coarse-pitch formula, the feature retrieval blending and the `protect` handling). The streaming window layout (context, crossfade, SOLA search and block), the SOLA alignment and the `rms_mix` volume matching follow the approach of RVC WebUI's real-time GUI (`gui_v1.py`, `infer/lib/rtrvc.py`). The models it runs are expected to be exported from RVC v2 models.
 
-Rust のプログラムは RVC のソースコードを含みません（`tools/` の変換スクリプトは一部を改変して使っています。4 節）が、推論の処理は RVC v2 の方式に合わせて作っています（48Hz のハイパスの係数、RMVPE の音高の変換、粗い音高の式、index の混ぜ方、`protect` の扱いなど）。動かすモデルは、RVC v2 のモデルから書き出した物を前提にしています。
+Rust のプログラムは RVC のソースコードを含みません（`tools/` の変換スクリプトは一部を改変して使っています。4 節）が、推論の処理は RVC v2 の方式に合わせて作っています（48Hz のハイパスの係数、RMVPE の音高の変換、粗い音高の式、index の混ぜ方、`protect` の扱いなど）。ストリーミングの窓の構成（文脈・クロスフェード・SOLA の探索幅・ブロック）、SOLA の位置合わせ、`rms_mix` の音量の合わせ方は、RVC WebUI のリアルタイムの GUI（`gui_v1.py`・`infer/lib/rtrvc.py`）の方式に合わせています。動かすモデルは、RVC v2 のモデルから書き出した物を前提にしています。
 
 - Project: Retrieval-based-Voice-Conversion-WebUI — https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI
 - License: MIT
@@ -453,9 +453,9 @@ Notes / 注意:
 
 ## 4. Conversion tools (`tools/`) / 変換のスクリプト（`tools/`）
 
-The Python scripts in `tools/` are part of RustRVC Client (MIT License). They do not include RVC WebUI or any Python package. `tools/export_synth_stream.py` contains `SineGenExt`, a modified version of the `SineGen` computation of RVC WebUI (MIT License, section 1). `tools/hubert_model.py` is an independent PyTorch implementation of HuBERT Base, written to match the parameter names and the module structure of the HuBERT weights from fairseq (MIT License, https://github.com/facebookresearch/fairseq) so that `hubert_base.pt` can be loaded as is; it contains no fairseq code.
+The Python scripts in `tools/` are part of RustRVC Client (MIT License). They do not include RVC WebUI or any Python package. `tools/export_synth_stream.py` contains code adapted from RVC WebUI (MIT License, section 1): `SineGenExt` is a modified version of its `SineGen` computation, and `SynthStream.forward` follows the inference path of its synthesizer. The ONNX export steps in `tools/convert_voice.py` (dummy inputs, input names and dynamic axes) follow RVC WebUI's `tools/export_onnx.py`. `tools/hubert_model.py` is an independent PyTorch implementation of HuBERT Base, written to match the parameter names and the module structure of the HuBERT weights from fairseq (MIT License, https://github.com/facebookresearch/fairseq) so that `hubert_base.pt` can be loaded as is; it contains no fairseq code.
 
-`tools/` の Python のスクリプトは RustRVC Client の一部です（MIT ライセンス）。RVC WebUI も Python のパッケージも同梱していません。`tools/export_synth_stream.py` の `SineGenExt` は、RVC WebUI（MIT ライセンス。1 節）の `SineGen` の計算を変えた物です。`tools/hubert_model.py` は、`hubert_base.pt` をそのまま読めるよう、fairseq（MIT ライセンス、https://github.com/facebookresearch/fairseq）の HuBERT の重みの名前と構造に合わせて PyTorch で独自に書いた HuBERT Base の実装で、fairseq のコードは含みません。
+`tools/` の Python のスクリプトは RustRVC Client の一部です（MIT ライセンス）。RVC WebUI も Python のパッケージも同梱していません。`tools/export_synth_stream.py` には、RVC WebUI（MIT ライセンス。1 節）のコードを改変した部分があります。`SineGenExt` は `SineGen` の計算を変えた物で、`SynthStream.forward` は合成器の推論の流れに沿っています。`tools/convert_voice.py` の ONNX の書き出しの手順（ダミーの入力・入力の名前・動的な次元）は、RVC WebUI の `tools/export_onnx.py` に倣っています。`tools/hubert_model.py` は、`hubert_base.pt` をそのまま読めるよう、fairseq（MIT ライセンス、https://github.com/facebookresearch/fairseq）の HuBERT の重みの名前と構造に合わせて PyTorch で独自に書いた HuBERT Base の実装で、fairseq のコードは含みません。
 
 ### RVC WebUI (obtained separately, not included) / RVC WebUI（利用者が別に用意する。同梱しない）
 
