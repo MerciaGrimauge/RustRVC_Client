@@ -1,0 +1,130 @@
+name: Release
+
+# Builds, tests and publishes a Windows release when the Rust sources change on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+# One run at a time, so two runs never pick the same build number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      package: ${{ steps.package.outputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Choose the release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python .github/scripts/next_tag.py Cargo.toml --version)
+          tag=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v${version}-build." --jq '.[].ref' \
+            | python .github/scripts/next_tag.py Cargo.toml)
+          if ! [[ "${tag}" =~ ^v[0-9A-Za-z.+-]+-build\.[0-9]+$ ]]; then
+            echo "Unexpected tag: ${tag}" >&2
+            exit 1
+          fi
+          echo "Release tag: ${tag}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --release --locked --lib --bins
+
+      - name: Collect third-party licenses
+        run: python .github/scripts/collect_licenses.py dist/THIRD_PARTY_LICENSES.txt
+
+      - name: Package
+        id: package
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          name="RustRVC_Client-${TAG}-windows-x64"
+          dir="dist/${name}"
+          mkdir -p "${dir}"
+          cp target/release/rustrvc.exe target/release/rustrvc-cli.exe "${dir}/"
+          cp LICENSE THIRD_PARTY_NOTICES.md README.md README.ja.md "${dir}/"
+          mv dist/THIRD_PARTY_LICENSES.txt "${dir}/"
+          pwsh -NoProfile -Command "Compress-Archive -Path 'dist/${name}' -DestinationPath 'dist/${name}.zip'"
+          (cd dist && sha256sum "${name}.zip")
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: dist/${{ steps.package.outputs.name }}.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          NAME: ${{ needs.build.outputs.package }}
+        run: |
+          {
+            echo "RustRVC Client ${TAG}"
+            echo
+            echo "Built from commit ${GITHUB_SHA}."
+            echo
+            echo "- Windows x64 executables (\`rustrvc.exe\`, \`rustrvc-cli.exe\`) with the license files."
+            echo "- ONNX Runtime GPU 1.32, CUDA 13 and cuDNN 9 are required and must be installed separately (see README)."
+            echo "- No models are included."
+          } > notes.md
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "RustRVC Client ${TAG}" \
+            --notes-file notes.md \
+            "dist/${NAME}.zip"

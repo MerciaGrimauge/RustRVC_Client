@@ -131,7 +131,7 @@ Behaviour expected by the program:
 - The decoder generates frames `T - L - C .. T`, using the first `C` frames only as left context, and returns the last `L` frames.
 - `phase0` is computed by the program as the running sum of `F0 * upp / sample_rate` over the preceding frames, modulo 1, so that the sine phase continues across blocks. The source should start at `phase0` and advance by `F0 / sample_rate` cycles per sample. The bundled export (`tools/export_synth_stream.py`) uses the same computation as RVC's SineGen: a single sine at F0 (no extra harmonics), F0 held constant within each 10 ms frame, the phase accumulated per sample from `phase0`, and unvoiced frames get noise without the sine. Another export may differ internally as long as it keeps this interface.
 - `noise` is used as the source's additive noise term (the model applies its own amplitude).
-- The coarse pitch is computed as in RVC: `mel = 1127 * ln(1 + f0 / 700)`; if `mel > 0`, `mel = (mel - mel(50)) * 254 / (mel(1100) - mel(50)) + 1`; clamp to 1..255 and round to even.
+- The coarse pitch is computed as in RVC: `mel = 1127 * ln(1 + f0 / 700)`; if `mel > 0`, `mel = (mel - mel(50)) * 254 / (mel(1100) - mel(50)) + 1`; clamp to 1..255 and round half to even.
 - `synth_stream.onnx` has no `phone_lengths` input.
 
 ## voices/<name>/synth.onnx — offline synthesizer (optional)
@@ -188,3 +188,4 @@ The Python scripts in [`tools/`](../tools) create these files from an RVC v2 mod
 | `synth_stream.onnx` | `make_voice.py` (`export_synth_stream.py`) |
 | `index_knn.onnx` | `make_voice.py --index` (`convert_index.py`, `build_index_onnx.py`) |
 | `display.json` | `make_voice.py --display-name` |
+| (all of the above) | `convert_gui.py` (a window that runs `make_base.py` and `make_voice.py`) |

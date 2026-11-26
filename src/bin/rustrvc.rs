@@ -712,7 +712,7 @@ const VALUE_W: f32 = 64.0;
 // 隣の列に高さをそろえて伸ばしたカードで、行の間 1 か所に配る量の上限（px）。残りはカードの下に残す。
 // 足した後の行の間隔が、ほかのカードの行の間隔を目立って超えない値にする
 const AUDIO_GAP_MAX: f32 = 4.0;
-// 「声の設定」は元の行の間隔がほかのカードと同じなので配らない（配ると、開いた状態の行の間隔がほかのカードとずれる）
+// 「声の設定」は元の行の間隔がほかのカードと同じなので、上限を 0 にして配らない（配ると、開いた状態の行の間隔がほかのカードとずれる）
 const VOICE_GAP_MAX: f32 = 0.0;
 
 /// 伸ばしたカードの、行の間 1 か所に足す量（px）。min_h は伸ばした後の外側の高さ（0 は伸ばさない）、natural は自然な高さ
@@ -1683,7 +1683,7 @@ impl App {
     fn voice_card(&mut self, ui: &mut egui::Ui, locked: bool) -> bool {
         let mut changed = false;
         let min_h = self.row0_target;
-        // 右の「処理の状況」に高さをそろえて伸ばした分は、5 行の間（4 か所）に少しだけ配り、残りは下に残す
+        // 右の「処理の状況」に高さをそろえて伸ばした分は、行の間には配らず（上限の VOICE_GAP_MAX が 0）、すべて下に残す
         const VOICE_GAPS: f32 = 4.0;
         let gap = stretch_gap(min_h, self.row0_natural[0], VOICE_GAPS, VOICE_GAP_MAX);
         // 声は、停止中と変換中に選べる（変換中は裏で切り替える）。起動中・停止の途中は選べない
@@ -1841,7 +1841,7 @@ impl App {
         changed
     }
 
-    fn audio_card(&mut self, ui: &mut egui::Ui, locked: bool, running: bool) -> bool {
+    fn audio_card(&mut self, ui: &mut egui::Ui, locked: bool) -> bool {
         let mut changed = false;
         let min_h = self.row1_target;
         // 右の列にそろえて伸ばした分は、5 行の間（4 か所）に少しだけ配り、残りは最後の行の下に残す
@@ -1863,7 +1863,7 @@ impl App {
                     App::device_combo(ui, "in", &self.inputs, &mut self.s.input_id, "既定のデバイス");
                 });
                 ui.add_space(gap);
-                field_row(ui, "出力（ほかのアプリへ）", Some("仮想ケーブルの入口（例：CABLE Input）。声を使うアプリのマイクには出口（CABLE Output）を選ぶ"), |ui| {
+                field_row(ui, "出力（ほかのアプリへ）", Some("仮想ケーブルの入口（名前に Input と付く側）。声を使うアプリのマイクには出口（Output と付く側）を選ぶ"), |ui| {
                     App::device_combo(ui, "out", &self.outputs, &mut self.s.output_id, "既定のデバイス");
                 });
                 ui.add_space(gap);
@@ -1907,7 +1907,6 @@ impl App {
                     None,
                     |_| false,
                 );
-                let _ = running; // 入出力のメーターは「処理の状況」のカードに置く（左右の高さをそろえるため）
             },
         );
         // 自然な高さには、行の間に配った分を含めない（含めると、次の描画で配る量が揺れる）
@@ -2575,7 +2574,7 @@ impl eframe::App for App {
                                 }
                                 changed |= self.voice_card(&mut cols[0], locked);
                                 let audio_top = cols[0].cursor().top();
-                                changed |= self.audio_card(&mut cols[0], locked, running);
+                                changed |= self.audio_card(&mut cols[0], locked);
                                 self.perf_card(&mut cols[1], running);
                                 let output_top = cols[1].cursor().top();
                                 changed |= self.output_card(&mut cols[1]);
@@ -2622,7 +2621,7 @@ impl eframe::App for App {
                             self.row1_target = 0.0;
                             self.out_target = 0.0;
                             changed |= self.voice_card(ui, locked);
-                            changed |= self.audio_card(ui, locked, running);
+                            changed |= self.audio_card(ui, locked);
                             changed |= self.output_card(ui);
                             self.perf_card(ui, running);
                             self.advanced_card(ui, locked);
@@ -3011,7 +3010,6 @@ mod tests {
         ));
     }
 
-    /// デバイス名の縮め方：前の名前と括弧の中の後ろ・先頭の番号を残す（ここでは文字数で収まるかを決める）
     /// 途切れの要約：入る幅なら元の長い形、狭いと項目名を短くし、それでも入らなければ項目の切れ目で 2 行に分ける
     #[test]
     fn glitch_summary_shortens_instead_of_ragged_wrap() {

@@ -4,6 +4,12 @@ target/
 **/*.rs.bk
 *.pdb
 
+# Release packaging output (.github/workflows/release.yml)
+/dist/
+/notes.md
+/THIRD_PARTY_LICENSES.txt
+*.zip
+
 # User settings (device IDs, personal values)
 rustrvc.json
 rustrvc.json.*

@@ -591,14 +591,12 @@ impl LoopMeasure {
         }
     }
 
-    /// inbuf：今回の入力（16kHz）。read_at：この入力を取り出した時刻。out は入力をそのまま出す（バイパス）。
-    fn on_block(&mut self, inbuf: &[f32], out: &mut [f32], read_at: Instant, _c: &LiveControls) {
+    /// inbuf：今回の入力（16kHz）。read_at：この入力を取り出した時刻。
+    /// out は無音にし、クリックを入れる時だけその先頭にクリックを書く（変換した声は出さない）。
+    fn on_block(&mut self, inbuf: &[f32], out: &mut [f32], read_at: Instant) {
         let b16 = inbuf.len();
         let bo = out.len();
-        for (i, o) in out.iter_mut().enumerate() {
-            *o = 0.0;
-            let _ = i;
-        }
+        out.fill(0.0);
         match self.injected {
             None => {
                 // 1 秒待ってから、0.5 秒おきにクリックを入れる（最大 10 回）
@@ -935,7 +933,6 @@ fn worker_main(
     // 変換のスレッドは MMCSS に登録しない。GPU の計算を待つ間も CPU を回して待つスレッドの優先度を上げると、
     // 普通の優先度の画面のスレッドが状態のロックを持ったまま止まり、変換のスレッドがそれを待つ（優先度の逆転）おそれがあり、
     // ほかのアプリの邪魔にもなり得るため。MMCSS に登録するのは、ほとんど待っている録音・再生のスレッドだけにする
-    let mm = crate::audio::MmcssGuard::none();
     let mut b16 = st.block_len16();
     let mut bo = st.block_len_out();
     let mut tgt_sr = st.tgt_sr() as usize;
@@ -1044,7 +1041,6 @@ fn worker_main(
         s.running = true;
         s.error = None;
         s.fp16_loaded = st.fp16_loaded();
-        let _ = mm.ok();
         s.mmcss = io.in_mmcss.load(Ordering::Relaxed) && io.out_mmcss.load(Ordering::Relaxed);
         s.start_ms = [build_ms, warm_ms, t_open.elapsed().as_secs_f64() * 1e3];
     }
@@ -1328,7 +1324,7 @@ fn worker_main(
             ));
         }
         if let Some(m) = measure.as_mut() {
-            m.on_block(&inbuf, &mut out, t, &controls);
+            m.on_block(&inbuf, &mut out, t);
         }
         if cfg.record_out.is_some() {
             recorded.extend_from_slice(&out);

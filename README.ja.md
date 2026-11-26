@@ -4,7 +4,7 @@
 
 RustRVC Client は、**RVC v2** の声のモデルを Python なしで動かす、Windows 用のリアルタイムのボイスチェンジャーです。Rust で書かれており、ONNX のモデルを ONNX Runtime（CUDA）で動かします。音声の入出力は WASAPI です。画面（`rustrvc`）とコマンドラインのツール（`rustrvc-cli`）があります。
 
-このリポジトリは **ソースコードだけ** です。実行ファイル・DLL・基本モデル・声のモデルは入っていません。自分のモデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
+このリポジトリにはソースコードが入っています。Windows 用の実行ファイルは [Releases](../../releases) に付けています（[Release から入れる](#release-から入れる)）。DLL・基本モデル・声のモデルは、リポジトリにも Release にも入っていません。自分のモデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
 
 ## 特徴
 
@@ -28,11 +28,20 @@ RustRVC Client は、**RVC v2** の声のモデルを Python なしで動かす�
 - NVIDIA の GPU と、CUDA 13 に対応するドライバー。
 - **ONNX Runtime GPU 1.32**（DLL。同梱していません）。
 - **CUDA 13** の実行用のライブラリと **cuDNN 9**（同梱していません）。
-- **edition 2024** に対応する Rust のツールチェーン（Rust 1.85 以降）。
+- ソースからビルドする場合：**edition 2024** に対応する Rust のツールチェーン（Rust 1.85 以降）。
 - [docs/MODEL_FORMAT.ja.md](docs/MODEL_FORMAT.ja.md) の形式のモデル（同梱していません）。
 - 変換した声をほかのアプリに渡すには、ふつうは仮想オーディオケーブルが要ります。
 
 画面の文字と CLI の出力は日本語です。Windows では、システムの日本語のフォント（游ゴシックかメイリオ）があれば使います。
+
+## Release から入れる
+
+各 Release には zip `RustRVC_Client-<版>-windows-x64.zip` が付いています。中身は `rustrvc.exe`・`rustrvc-cli.exe`・README・`LICENSE`・`THIRD_PARTY_NOTICES.md`・`THIRD_PARTY_LICENSES.txt`（実行ファイルに組み込まれる Rust の crate のライセンスの全文）です。実行ファイルは、Release に書いたコミットから GitHub Actions でビルドしています。
+
+1. zip をフォルダに展開します。
+2. [ビルド](#ビルド) に書いたとおり、ONNX Runtime GPU 1.32・CUDA 13・cuDNN 9 を入れます（`onnxruntime.dll` とその CUDA の実行プロバイダーの DLL を `rustrvc.exe` の隣に置くか、`ORT_DYLIB_PATH` を設定します）。
+3. モデルを `rustrvc.exe` の隣の `models/` に置きます（[モデル](#モデル)）。
+4. `rustrvc.exe`（画面）か `rustrvc-cli.exe`（CLI）を起動します。
 
 ## ビルド
 
@@ -83,13 +92,16 @@ models/
 
 - Python 3.10 以降と、`tools/requirements.txt` のパッケージ（`pip install -r tools/requirements.txt`。PyTorch は CPU 版で足ります）。
 - [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で取ってきてください。スクリプトは、その合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
-- 基本モデルのファイル `hubert_base.pt` と `rmvpe.pt`（RVC WebUI 用に配布されている物）と、自分の声のモデル（重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`。RVC v2・F0 あり）。`.index` のファイルがあれば、それも。
+- 基本モデルのファイル `hubert_base.pt` と `rmvpe.pt`（RVC WebUI 用に配布されている物）。
+- 自分の声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
 
 ```
 cd tools
 python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --out ../models/base --rvc-webui path/to/RVC-WebUI
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
+
+**コマンドの代わりに画面で操作する。** `tools/` で `python convert_gui.py` を実行します（`requirements.txt` を入れた Python で）。RVC WebUI のフォルダを入れ、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは自分の声を変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
 
 `make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、試しの入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
 
@@ -197,14 +209,14 @@ rustrvc-cli offline <base_dir> <voice_dir> <入力.wav> <出力.wav> [オプシ�
 
 - `rustrvc-cli cable-test --in <デバイス> --out <デバイス>`：出力にクリックを出し、入力に戻るまでの時間を測ります（仮想ケーブルなどで出力を入力に戻してください）。変換はしません。
 - `live --measure-loop`：出力を入力に戻した状態で、変換した声の代わりにクリックを出し、折り返しの時間と変換の遅延の見積もりを出します。
-- `live --record <ファイル.wav>`：変換した音を、終わるときに WAV（声のサンプリングレート）に書きます。`--bypass` の間は、代わりにマイクの入力そのもの（AI ノイズ抑制・自動音量をオンにしていれば、それを掛けた後の音）を記録します。
+- `live --record <ファイル.wav>`：変換した音を、終わるときに WAV（声のサンプリングレート）に書きます。`--bypass` の間は、代わりにマイクの入力そのもの（AI ノイズ抑制・自動音量をオンにしていれば、それを掛けた後の音）を記録します。同じ名前のファイルがあれば確認せずに上書きし、長さの上限はありません（終わるまで音をメモリーにためます）。
 - `live --play <ファイル.wav> --play-dev <デバイス>`：16kHz の WAV を別の出力デバイス（仮想ケーブルなど）に再生し、マイクの代わりの入力にします。
 - `stream`：`--xfade power|split|amp`（クロスフェードの形）、`--no-phase-sync`、`--noise-sync`、`--dec-ctx N`、`--rmvpe-frames N` で、中の処理の細かい所を変えます。
 - 環境変数：`RUSTRVC_TRACE=1` でブロックごとの処理時間を標準エラーに書きます。`RUSTRVC_NO_MMCSS` を設定すると（値は見ず、設定してあるかだけで決まります）、録音・再生のスレッドの優先度（MMCSS）を上げません。`RUSTRVC_CONV_SEARCH=heuristic|exhaustive|default` で cuDNN の畳み込みの計算方法の選び方を変えます。`RUSTRVC_VRAM_SAVE=0` で VRAM の確保を抑えません。`RUSTRVC_IDLE_KEEPALIVE_MS=N` で、無音で推論を止めている間にも推論する間隔を変えます（既定 40。0 で推論しない）。
 
 ## ほかのソフトウェア
 
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を見てください。推論の処理は [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)（MIT ライセンス）の方式に合わせています。
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を見てください。Release の zip には、Rust の crate のライセンスの全文 `THIRD_PARTY_LICENSES.txt` も入れています。推論の処理は [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)（MIT ライセンス）の方式に合わせています。
 
 ## ライセンス
 

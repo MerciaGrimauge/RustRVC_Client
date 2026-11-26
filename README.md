@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 RustRVC Client is a real-time voice changer for Windows that runs **RVC v2** voice models without Python. It is written in Rust and runs ONNX models with ONNX Runtime (CUDA). Audio is captured and played with WASAPI. It has a GUI (`rustrvc`) and a command-line tool (`rustrvc-cli`).
 
-This repository contains **source code only**. No executables, DLLs, base models or voice models are included. Python scripts for converting your own models are in `tools/` (see [Converting models](#converting-models)).
+This repository contains the source code. Windows executables are attached to the [Releases](../../releases) (see [Installing from a release](#installing-from-a-release)). DLLs, base models and voice models are not included in the repository or in the releases. Python scripts for converting your own models are in `tools/` (see [Converting models](#converting-models)).
 
 ## Features
 
@@ -28,11 +28,20 @@ Actual latency and processing time depend on your GPU, drivers, audio devices an
 - An NVIDIA GPU with a driver that supports CUDA 13.
 - **ONNX Runtime GPU 1.32** (the DLLs; not included).
 - **CUDA 13** runtime libraries and **cuDNN 9** (not included).
-- Rust toolchain with **edition 2024** support (Rust 1.85 or later).
+- To build from source: Rust toolchain with **edition 2024** support (Rust 1.85 or later).
 - Models in the format described in [docs/MODEL_FORMAT.md](docs/MODEL_FORMAT.md) (not included).
 - To pass the converted voice to another application, a virtual audio cable is usually needed.
 
 The GUI text and the CLI messages are in Japanese. On Windows the GUI uses the system Japanese fonts (Yu Gothic or Meiryo) if present.
+
+## Installing from a release
+
+Each release has a zip file `RustRVC_Client-<version>-windows-x64.zip` with `rustrvc.exe`, `rustrvc-cli.exe`, this README, `LICENSE`, `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt` (the full license texts of the Rust crates built into the executables). The executables are built by GitHub Actions from the commit named in the release.
+
+1. Extract the zip to a folder.
+2. Install ONNX Runtime GPU 1.32, CUDA 13 and cuDNN 9 as described in [Building](#building) (put `onnxruntime.dll` and its CUDA provider DLLs next to `rustrvc.exe`, or set `ORT_DYLIB_PATH`).
+3. Put your models in a `models/` folder next to `rustrvc.exe` (see [Models](#models)).
+4. Start `rustrvc.exe` (GUI) or `rustrvc-cli.exe` (CLI).
 
 ## Building
 
@@ -83,13 +92,16 @@ They need:
 
 - Python 3.10 or later and the packages in `tools/requirements.txt` (`pip install -r tools/requirements.txt`; a CPU build of PyTorch is enough).
 - A local copy of [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI). It is **not included**; clone it yourself. The scripts import its synthesizer and RMVPE code. Pass its folder with `--rvc-webui <folder>` or the environment variable `RVC_WEBUI_DIR`.
-- The base model files `hubert_base.pt` and `rmvpe.pt` (distributed for RVC WebUI), and your voice model as a weights file (`.safetensors`) with its settings file (`.json` containing `config`, `version`, `f0` and `sr`; RVC v2 with F0), plus its `.index` file if you have one.
+- The base model files `hubert_base.pt` and `rmvpe.pt` (distributed for RVC WebUI).
+- Your voice model as two files: the weights (`.safetensors`) and the settings (`.json` containing `config`, `version`, `f0` and `sr`; RVC v2 with F0), plus its `.index` file if you have one. Voice models in the `.pth` format are intentionally not supported, by either the scripts or the window below: a `.pth` file can run code when it is loaded.
 
 ```
 cd tools
 python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --out ../models/base --rvc-webui path/to/RVC-WebUI
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
+
+**Using a window instead of commands.** Run `python convert_gui.py` in `tools/` (with the same Python where you installed `requirements.txt`). Set the RVC WebUI folder, choose the files and folders, then press the convert button; the output of the scripts is shown in the window's log, and a running conversion can be cancelled. The **Base models** tab converts `hubert_base.pt` and `rmvpe.pt` (needed once). The **Voice model** tab converts your voice: the weights (`.safetensors`), the settings (`.json`), an optional `.index` (a `.npy` feature matrix can also be chosen), the voice name (folder name), an optional display name, and the output folder. Options such as making the fp16 version, making `synth.onnx`, k-means reduction of large indexes and checking the output against the original model are under "Show detailed settings". The window is shown in Japanese or English depending on the Windows language, and can be switched.
 
 `make_base.py` writes `hubert.onnx`, `rmvpe.onnx` and their fp16 variants. `make_voice.py` writes `config.json`, `synth_stream.onnx`, `synth_stream.fp16.onnx`, `synth.onnx`, `index_knn.onnx` and `display.json` (see `--help` for options such as `--no-fp16`). Each fp32 ONNX model is run on test inputs and compared with the PyTorch original (the index with a NumPy reference), and the maximum difference is printed (`make_voice.py --no-verify` skips the voice checks). The fp16 variants (`make_fp16.py`) are not compared numerically; they are only validated with the ONNX model checker after conversion.
 
@@ -197,14 +209,14 @@ Diagnostic commands and options (for troubleshooting; not needed for normal use)
 
 - `rustrvc-cli cable-test --in <device> --out <device>` sends clicks to the output and measures how long they take to come back on the input (connect the output back to the input, e.g. with a virtual cable). No conversion.
 - `live --measure-loop`: with the output connected back to the input, outputs clicks instead of the converted voice and prints the measured round trip and the estimated conversion latency.
-- `live --record <file.wav>` writes the converted audio (at the voice's sample rate) to a WAV file when the run ends. While `--bypass` is on, it records the microphone input itself instead (after noise suppression and automatic gain, if enabled).
+- `live --record <file.wav>` writes the converted audio (at the voice's sample rate) to a WAV file when the run ends. While `--bypass` is on, it records the microphone input itself instead (after noise suppression and automatic gain, if enabled). An existing file is overwritten without asking, and there is no length limit (the audio is kept in memory until the end).
 - `live --play <file.wav> --play-dev <device>` plays a 16 kHz WAV file to another output device (e.g. a virtual cable) so it can be used as the input instead of a microphone.
 - `stream`: `--xfade power|split|amp` (crossfade shape), `--no-phase-sync`, `--noise-sync`, `--dec-ctx N`, `--rmvpe-frames N` change internal processing details.
 - Environment variables: `RUSTRVC_TRACE=1` prints per-block timings to standard error; `RUSTRVC_NO_MMCSS` (any value; only whether it is set matters) does not raise the priority of the audio threads (MMCSS); `RUSTRVC_CONV_SEARCH=heuristic|exhaustive|default` selects the cuDNN convolution algorithm search; `RUSTRVC_VRAM_SAVE=0` lets ONNX Runtime allocate VRAM more freely; `RUSTRVC_IDLE_KEEPALIVE_MS=N` sets how often inference still runs while it is paused during silence (default 40, 0 = never).
 
 ## Third-party software
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The inference pipeline follows the method of [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) (MIT License).
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The release zip also contains `THIRD_PARTY_LICENSES.txt` with the full license texts of the Rust crates. The inference pipeline follows the method of [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) (MIT License).
 
 ## License
 

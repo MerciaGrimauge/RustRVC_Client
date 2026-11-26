@@ -41,9 +41,9 @@ SOFTWARE.
 
 ## 2. Runtime components installed separately (not included) / 利用者が別に入れる物（同梱しない）
 
-These are loaded at run time and are **not distributed** with this repository. Obtain them from their official sources and follow their licenses.
+These are loaded at run time and are **not distributed** with this repository or its releases. Obtain them from their official sources and follow their licenses.
 
-実行のときに読み込む物で、このリポジトリには **入っていません**。公式の入手先から入手し、それぞれのライセンスに従ってください。
+実行のときに読み込む物で、このリポジトリにも Release にも **入っていません**。公式の入手先から入手し、それぞれのライセンスに従ってください。
 
 | Component | License |
 |---|---|
@@ -61,11 +61,16 @@ The crates below are the packages listed in `Cargo.lock` (including platform-spe
 
 下の表は `Cargo.lock` にある全パッケージです（Windows ではビルドされない、ほかの OS 用の crate も含みます）。ライセンスは、crates.io で公開されている各 crate の `Cargo.toml` の `license` 欄から写しました。ビルドすると実行ファイルに組み込まれます。各 crate のライセンスの全文は、その crate のソースに入っています。
 
+The release zip contains `THIRD_PARTY_LICENSES.txt`, which collects the license files (LICENSE, COPYING, NOTICE and similar) from the source package of every crate built into the Windows executables. For a crate whose package has no license file and no NOTICE file, the crate is used under Apache-2.0 (when offered, including "MIT OR Apache-2.0") or BSL-1.0, and the standard text of that license (kept in `.github/licenses/`) is included.
+
+Release の zip には `THIRD_PARTY_LICENSES.txt` を入れています。Windows の実行ファイルに組み込まれる各 crate のソースのパッケージから、ライセンスのファイル（LICENSE・COPYING・NOTICE など）を集めた物です。パッケージにライセンスのファイルも NOTICE のファイルも無い crate は、Apache-2.0（「MIT OR Apache-2.0」のように選べる物を含む）か BSL-1.0 のもとで使い、そのライセンスの標準の本文（`.github/licenses/` にある物）を入れています。
+
 Notes / 注意:
 
-- `nnnoiseless` (BSD-3-Clause) is linked into the executables; a binary distribution must reproduce its copyright notice and license.
-- `nnnoiseless` is a port of RNNoise and contains RNNoise's trained model weights (Xiph.Org Foundation, BSD-3-Clause); a binary distribution must also reproduce the RNNoise copyright notice and license. / `nnnoiseless` は RNNoise の移植で、RNNoise の学習済みの重み（Xiph.Org Foundation、BSD-3-Clause）を含みます。バイナリを配る場合は、RNNoise の著作権表示とライセンスも添えてください。
-- `epaint_default_fonts` includes fonts under OFL-1.1 and the Ubuntu Font Licence.
+- `nnnoiseless` (BSD-3-Clause) is linked into the executables. Its copyright notice and license are reproduced in `THIRD_PARTY_LICENSES.txt` in the release zip. / `nnnoiseless`（BSD-3-Clause）は実行ファイルに組み込まれます。その著作権表示とライセンスは、Release の zip の `THIRD_PARTY_LICENSES.txt` に入れています。
+- `nnnoiseless` is a port of RNNoise and contains RNNoise's trained model weights (Xiph.Org Foundation, BSD-3-Clause). The RNNoise copyright notice and license are part of the `nnnoiseless` license file and are included in the same way. / `nnnoiseless` は RNNoise の移植で、RNNoise の学習済みの重み（Xiph.Org Foundation、BSD-3-Clause）を含みます。RNNoise の著作権表示とライセンスは `nnnoiseless` のライセンスのファイルにあり、同じく入れています。
+- `epaint_default_fonts` includes fonts under OFL-1.1 and the Ubuntu Font Licence. Both license texts are included in `THIRD_PARTY_LICENSES.txt`. / `epaint_default_fonts` は OFL-1.1 と Ubuntu Font Licence のフォントを含みます。どちらの本文も `THIRD_PARTY_LICENSES.txt` に入れています。
+- If you distribute executables you built yourself, include the same notices (for example by running `python .github/scripts/collect_licenses.py THIRD_PARTY_LICENSES.txt`). / 自分でビルドした実行ファイルを配る場合は、同じ表示を添えてください（`python .github/scripts/collect_licenses.py THIRD_PARTY_LICENSES.txt` で作れます）。
 - For crates with a choice of licenses ("OR"), RustRVC Client uses them under a permissive option (MIT or Apache-2.0 where available).
 
 | Crate | Version | License |
@@ -460,9 +465,9 @@ The scripts import RVC WebUI's synthesizer (`infer.lib.infer_pack.models_onnx`) 
 
 ### Python packages (installed separately, not included) / Python のパッケージ（利用者が別に入れる。同梱しない）
 
-Installed by the user with `pip install -r tools/requirements.txt`. Follow each package's license.
+Installed by the user with `pip install -r tools/requirements.txt`. Follow each package's license. `tools/convert_gui.py` uses only tkinter from the Python standard library and needs no extra package.
 
-利用者が `pip install -r tools/requirements.txt` で入れる物です。それぞれのライセンスに従ってください。
+利用者が `pip install -r tools/requirements.txt` で入れる物です。それぞれのライセンスに従ってください。`tools/convert_gui.py` は Python の標準ライブラリの tkinter だけを使い、ほかのパッケージは要りません。
 
 | Package | License | Note |
 |---|---|---|

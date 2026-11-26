@@ -639,7 +639,6 @@ impl Stream {
         self.phase_base = ph.fract();
     }
 
-    /// 1 ブロック進める。input は 16kHz・block_len16 サンプル、out には block_len_out サンプルを書く。
     /// 直前のブロックで推論を止めたか（無音の間・素通し）。処理時間の表示・自動調整はこのブロックを数えない
     pub fn idle(&self) -> bool {
         self.idle
@@ -764,6 +763,7 @@ impl Stream {
         gate
     }
 
+    /// 1 ブロック進める。input は 16kHz・block_len16 サンプル、out には block_len_out サンプルを書く。
     pub fn step(&mut self, input: &[f32], out: &mut Vec<f32>) -> Result<()> {
         let t_all = Instant::now();
         let b = self.block_len16();

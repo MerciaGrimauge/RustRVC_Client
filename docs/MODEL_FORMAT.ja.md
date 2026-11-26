@@ -131,7 +131,7 @@ models/
 - デコーダーは、フレーム `T - L - C`〜`T` を作り、先頭の `C` フレームは左の文脈としてだけ使い、末尾の `L` フレームを返します。
 - `phase0` は、プログラムがそれより前のフレームの `F0 * upp / サンプリングレート` を足し続け、1 で割った余りにした値です（ブロックをまたいでサイン波の位相をつなぐため）。音源は `phase0` から始め、1 サンプルごとに `F0 / サンプリングレート` 周期だけ進めてください。同梱の書き出し（`tools/export_synth_stream.py`）は、RVC の SineGen と同じ計算です。F0 の 1 本のサイン波（倍音は足さない）で、F0 は 10ms のフレームの中で一定、位相は `phase0` から 1 サンプルごとに足していき、無声のフレームはサイン波を入れず雑音だけにします。別の書き出し方でも、この入出力を守れば中の作りは違ってかまいません。
 - `noise` は、音源に足すノイズとして使います（大きさはモデルの側で掛けます）。
-- 粗い音高は RVC と同じ式です：`mel = 1127 * ln(1 + f0 / 700)`。`mel > 0` なら `mel = (mel - mel(50)) * 254 / (mel(1100) - mel(50)) + 1`。1〜255 に収め、偶数への丸めで整数にします。
+- 粗い音高は RVC と同じ式です：`mel = 1127 * ln(1 + f0 / 700)`。`mel > 0` なら `mel = (mel - mel(50)) * 254 / (mel(1100) - mel(50)) + 1`。1〜255 に収め、最も近い整数に丸めます（ちょうど半分のときは偶数の側。round half to even）。
 - `synth_stream.onnx` には `phone_lengths` の入力はありません。
 
 ## voices/<名前>/synth.onnx — 一括変換用の合成器（任意）
@@ -188,3 +188,4 @@ PNG だけ・4MiB まで。長い辺が 64px 以下になるよう縮めます�
 | `synth_stream.onnx` | `make_voice.py`（`export_synth_stream.py`） |
 | `index_knn.onnx` | `make_voice.py --index`（`convert_index.py`・`build_index_onnx.py`） |
 | `display.json` | `make_voice.py --display-name` |
+| （上のすべて） | `convert_gui.py`（`make_base.py`・`make_voice.py` を実行する画面） |

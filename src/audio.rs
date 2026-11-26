@@ -169,10 +169,6 @@ impl MmcssGuard {
     pub fn ok(&self) -> bool {
         self.0 != 0
     }
-    /// 登録しない（優先度は普通のまま）
-    pub fn none() -> Self {
-        MmcssGuard(0)
-    }
 }
 
 impl Drop for MmcssGuard {

@@ -1,10 +1,12 @@
-//! 使い方:
-//!   rustrvc-cli offline <base_dir> <voice_dir> <入力 16kHz wav> <出力 wav> [--key N] [--index-rate R] [--protect P] [--cpu]
-//!   rustrvc-cli stream  <base_dir> <voice_dir> <入力 16kHz wav> <出力 wav> [--key N] [--index-rate R] [--block MS] [--crossfade MS] [--sola MS] [--extra MS] [--dec-ctx N] [--cpu]
-//!   rustrvc-cli live    <base_dir> <voice_dir> [--in <入力>] [--out <出力>] [--seconds N] [--block MS] [--crossfade MS] [--sola MS] [--tail-margin N] ほか（リアルタイム変換。--tail-margin は先読みの 10ms のフレーム数）
+//! 使い方（オプションの全体は README の「CLI の使い方」）:
 //!   rustrvc-cli devices                     デバイスの一覧
+//!   rustrvc-cli stream  <base_dir> <voice_dir> <入力 16kHz wav> <出力 wav> [オプション]   リアルタイム変換と同じ処理でファイルを変換
+//!   rustrvc-cli live    <base_dir> <voice_dir> [--in <入力>] [--out <出力>] [--seconds N] [オプション]   リアルタイム変換（既定 10 秒）
+//!   rustrvc-cli offline <base_dir> <voice_dir> <入力 16kHz wav> <出力 wav> [オプション]   ファイル全体を一度に変換（声のフォルダに synth.onnx が要る）
 //!   rustrvc-cli cable-test --in <入力> --out <出力>   出力から入力までの折り返しの遅延を測る（診断用。変換なし）
-//!   既定の GPU は 0（CUDA_DEVICE_ORDER=PCI_BUS_ID の並び）。ほかの GPU は --gpu N。offline は声のフォルダに synth.onnx が要る
+//!   共通: --key N、--gpu N（既定 0。nvidia-smi の並び）、--fp32（stream・live のみ）
+//!   stream・live: --block MS --crossfade MS --sola MS --tail-margin N（先読みの 10ms のフレーム数）ほか
+//!   stream・offline: --index-rate R --protect P --cpu
 
 use std::path::{Path, PathBuf};
 
@@ -312,10 +314,8 @@ fn cable_test(args: &[String]) -> Result<()> {
             let _ = out_prod.push(0.8);
         }
         let mut got = None;
-        let mut n_read = 0usize;
         while t0.elapsed() < Duration::from_millis(1000) {
             while let Ok(v) = in_cons.pop() {
-                n_read += 1;
                 if got.is_none() && v.abs() > 0.2 {
                     // 残っているサンプル数から、届いた時刻を逆算する
                     let left = in_cons.slots();
@@ -324,7 +324,6 @@ fn cable_test(args: &[String]) -> Result<()> {
             }
             std::thread::sleep(Duration::from_micros(200));
         }
-        let _ = n_read;
         if let Some(g) = got {
             res.push(g.duration_since(t0).as_secs_f64() * 1e3);
         }
