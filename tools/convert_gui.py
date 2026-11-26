@@ -42,7 +42,7 @@ TEXTS = {
         "base_intro": "すべての声で共通に使う 2 つのモデルを変換します。最初に 1 回だけ行えば足ります。",
         "hubert": "HuBERT（hubert_base.pt）",
         "rmvpe": "RMVPE（rmvpe.pt）",
-        "base_pt_note": "hubert_base.pt と rmvpe.pt は、プログラムを実行しない安全な読み方で読むので、そのまま使えます。"
+        "base_pt_note": "hubert_base.pt と rmvpe.pt は、プログラムの実行を防ぐ読み方（weights_only=True）で読み、危険を減らしています。"
         "信頼できる入手先のファイルだけを使ってください。",
         "base_out": "出力先のフォルダ",
         "base_out_hint": "ふつうは models\\base のままにします。",
@@ -54,7 +54,7 @@ TEXTS = {
         "index": "検索用のデータ（.index、なくても可）",
         "index_hint": "あると、元の声の特徴に近づけやすくなります。",
         "voice_name": "声の名前（フォルダ名）",
-        "voice_name_hint": "半角の英数字と - _ だけ。空なら重みのファイル名を使います。",
+        "voice_name_hint": "半角の英数字と - _ . だけ。空なら重みのファイル名を使います。",
         "display_name": "表示名（任意）",
         "display_name_hint": "画面の声の一覧に出る名前。日本語も使えます。",
         "voice_out": "出力先のフォルダ",
@@ -104,7 +104,7 @@ TEXTS = {
         "base_intro": "Converts the two models shared by all voices. You only need to do this once.",
         "hubert": "HuBERT (hubert_base.pt)",
         "rmvpe": "RMVPE (rmvpe.pt)",
-        "base_pt_note": "hubert_base.pt and rmvpe.pt are read in a safe way that does not run code, so they can be used as they are. "
+        "base_pt_note": "hubert_base.pt and rmvpe.pt are read with weights_only=True, which guards against running code when they are loaded. "
         "Only use files from a source you trust.",
         "base_out": "Output folder",
         "base_out_hint": "Normally keep it as models\\base.",
@@ -117,7 +117,7 @@ TEXTS = {
         "index": "Search data (.index, optional)",
         "index_hint": "Helps the result sound closer to the original voice.",
         "voice_name": "Voice name (folder name)",
-        "voice_name_hint": "Letters, digits, - and _ only. If empty, the weights file name is used.",
+        "voice_name_hint": "Letters, digits, -, _ and . only. If empty, the weights file name is used.",
         "display_name": "Display name (optional)",
         "display_name_hint": "The name shown in the voice list of the app.",
         "voice_out": "Output folder",
@@ -188,7 +188,7 @@ def detect_language():
 
 
 # ---------------------------------------------------------------------------------------------
-# Checks and command lines (no window needed; also used by tests)
+# Checks and command lines (no window needed)
 # ---------------------------------------------------------------------------------------------
 
 

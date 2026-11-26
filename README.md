@@ -105,7 +105,7 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 
 `make_base.py` writes `hubert.onnx`, `rmvpe.onnx` and their fp16 variants. `make_voice.py` writes `config.json`, `synth_stream.onnx`, `synth_stream.fp16.onnx`, `synth.onnx`, `index_knn.onnx` and `display.json` (see `--help` for options such as `--no-fp16`). Each fp32 ONNX model is run on test inputs and compared with the PyTorch original (the index with a NumPy reference), and the maximum difference is printed (`make_voice.py --no-verify` skips the voice checks). The fp16 variants (`make_fp16.py`) are not compared numerically; they are only validated with the ONNX model checker after conversion.
 
-- Checkpoints are loaded with `torch.load(..., weights_only=True)`, and each file's SHA-256 is printed. Still, only convert files you trust and obtained from a source you trust.
+- Checkpoints are loaded with `torch.load(..., weights_only=True)` (use PyTorch 2.6 or later; earlier versions have a known way around it), and each file's SHA-256 is printed. Still, only convert files you trust and obtained from a source you trust.
 - The index reader handles faiss `IndexFlatL2` files directly. Other faiss index types (such as the IVF index written by RVC WebUI) need the optional `faiss-cpu` package; a `.npy` feature matrix also works. More than 200,000 vectors are reduced to 10,000 with k-means, as RVC WebUI does (`--no-kmeans` to disable).
 
 ## Using the GUI

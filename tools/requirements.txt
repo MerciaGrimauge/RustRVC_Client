@@ -2,7 +2,7 @@
 # RVC WebUI itself is not installed from here: clone it separately and pass its folder with
 # --rvc-webui or the environment variable RVC_WEBUI_DIR.
 # The exporter uses torch.onnx.export(..., dynamo=False) (the TorchScript-based exporter).
-torch>=2.5
+torch>=2.6     # 2.6 or later: earlier versions have a known way around weights_only=True
 numpy
 safetensors    # voice model weights
 scipy          # imported by RVC WebUI's infer_pack
