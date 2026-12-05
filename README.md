@@ -58,6 +58,12 @@ The `ort` crate is built with the `load-dynamic` feature: ONNX Runtime is **not 
 
 Use the ONNX Runtime GPU 1.32 build. The CUDA execution provider DLLs of that package must be next to `onnxruntime.dll`, and the CUDA 13 and cuDNN 9 DLLs must be findable by Windows (for example on `PATH`). If the CUDA provider cannot be initialised, starting conversion fails with an error (it does not silently fall back to the CPU).
 
+The required DLLs and where to get them (tested with the CUDA 13 combination below):
+
+- ONNX Runtime GPU 1.32: unpack the wheel of `onnxruntime-gpu` 1.32.0 (the CUDA 13 build) from PyPI and use `onnxruntime.dll`, `onnxruntime_providers_cuda.dll` and `onnxruntime_providers_shared.dll` from its `onnxruntime/capi/` folder.
+- CUDA 13: `cudart64_13.dll`, `cublas64_13.dll`, `cublasLt64_13.dll` and `cufft64_12.dll` (included in NVIDIA's CUDA Toolkit 13, for example).
+- cuDNN 9 (for CUDA 13): all `cudnn*64_9.dll` files.
+
 Unit tests: `cargo test --release`.
 
 ## Models
@@ -90,8 +96,8 @@ The GUI looks for `models/` next to the executable. If that folder does not exis
 
 They need:
 
-- Python 3.10 or later and the packages in `tools/requirements.txt` (`pip install -r tools/requirements.txt`; a CPU build of PyTorch is enough).
-- A local copy of [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI). It is **not included**; clone it yourself. The scripts import its synthesizer and RMVPE code. Pass its folder with `--rvc-webui <folder>` or the environment variable `RVC_WEBUI_DIR`.
+- Python 3.10 or later and the packages in `tools/requirements.txt` (`pip install -r tools/requirements.txt`; a CPU build of PyTorch is enough). Tested with Python 3.12 and 3.13. As of December 2026, Python 3.15 cannot be used because `onnxruntime` and `faiss-cpu` have no packages for it.
+- A local copy of [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI). It is **not included**; clone it yourself. Tested with the branch `20240604` (commit `d60cd3d`), for example `git clone -b 20240604 https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI`. The current `main` lacks `infer/lib/infer_pack/models_onnx.py` and `infer/lib/rmvpe.py`, which the scripts use, so it does not work. The scripts import its synthesizer and RMVPE code. Pass its folder with `--rvc-webui <folder>` or the environment variable `RVC_WEBUI_DIR`.
 - The base model files `hubert_base.pt` and `rmvpe.pt` (distributed for RVC WebUI).
 - Your voice model as two files: the weights (`.safetensors`) and the settings (`.json` containing `config`, `version`, `f0` and `sr`; RVC v2 with F0), plus its `.index` file if you have one. Voice models in the `.pth` format are intentionally not supported, by either the scripts or the window below: a `.pth` file can run code when it is loaded.
 

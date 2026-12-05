@@ -58,6 +58,12 @@ crate `ort` は `load-dynamic` の feature でビルドします。ONNX Runtime 
 
 ONNX Runtime GPU 1.32 を使ってください。そのパッケージの CUDA の実行プロバイダーの DLL を `onnxruntime.dll` の隣に置き、CUDA 13 と cuDNN 9 の DLL を Windows が見つけられるようにします（`PATH` に入れるなど）。CUDA の実行プロバイダーを使えないときは、変換の開始がエラーになります（知らせずに CPU に切り替えることはしません）。
 
+必要な DLL と入手先は次のとおりです。この CUDA 13 の組み合わせで動くことを確かめています。
+
+- ONNX Runtime GPU 1.32：PyPI の `onnxruntime-gpu` 1.32.0（CUDA 13 用のビルド）の wheel を展開し、`onnxruntime/capi/` にある `onnxruntime.dll`・`onnxruntime_providers_cuda.dll`・`onnxruntime_providers_shared.dll` を使います。
+- CUDA 13：`cudart64_13.dll`・`cublas64_13.dll`・`cublasLt64_13.dll`・`cufft64_12.dll`（NVIDIA の CUDA Toolkit 13 などに入っています）。
+- cuDNN 9（CUDA 13 用）：`cudnn*64_9.dll` のすべて。
+
 単体テスト：`cargo test --release`。
 
 ## モデル
@@ -90,8 +96,8 @@ models/
 
 次の物が要ります。
 
-- Python 3.10 以降と、`tools/requirements.txt` のパッケージ（`pip install -r tools/requirements.txt`。PyTorch は CPU 版で足ります）。
-- [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で入手してください。スクリプトはその合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
+- Python 3.10 以降と、`tools/requirements.txt` のパッケージ（`pip install -r tools/requirements.txt`。PyTorch は CPU 版で足ります）。Python は 3.12 と 3.13 で動くことを確かめています。2026 年 12 月の時点では、Python 3.15 用の `onnxruntime` と `faiss-cpu` のパッケージが無いため、3.15 では入れられません。
+- [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で入手してください。ブランチ `20240604`（コミット `d60cd3d`）で確かめています。最新の `main` には、スクリプトが使う `infer/lib/infer_pack/models_onnx.py` と `infer/lib/rmvpe.py` が無いので使えません。スクリプトはその合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
 - 基本モデルのファイル `hubert_base.pt` と `rmvpe.pt`（RVC WebUI 用に配布されている物）。
 - 自分の声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも要ります。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
 
