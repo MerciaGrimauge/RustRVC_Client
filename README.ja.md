@@ -2,19 +2,19 @@
 
 [English](README.md) | 日本語
 
-RustRVC Client は、**RVC v2** の声のモデルを Python なしで動かす、Windows 用のリアルタイムのボイスチェンジャーです。Rust で書かれており、ONNX のモデルを ONNX Runtime（CUDA）で動かします。音声の入出力は WASAPI です。画面（`rustrvc`）とコマンドラインのツール（`rustrvc-cli`）があります。
+RustRVC Client は **RVC v2** の声のモデルを Python なしで動かす、Windows 用のリアルタイムのボイスチェンジャーです。Rust で書かれており、ONNX のモデルを ONNX Runtime（CUDA）で動かします。音声の入出力は WASAPI です。画面（`rustrvc`）とコマンドラインのツール（`rustrvc-cli`）があります。
 
-このリポジトリにはソースコードが入っています。Windows 用の実行ファイルは [Releases](../../releases) に付けています（[Release から入れる](#release-から入れる)）。DLL・基本モデル・声のモデルは、リポジトリにも Release にも入っていません。自分のモデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
+このリポジトリにはソースコードが入っています。Windows 用の実行ファイルは [Releases](../../releases) に付けています（[Release から入れる](#release-から入れる)）。DLL・基本モデル・声のモデルはリポジトリにも Release にも入っていません。自分のモデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
 
 ## 特徴
 
 - 短いブロック（既定 20ms。20・40・60・100ms から選べる）ごとのストリーミング変換。つなぎ目は SOLA とクロスフェード。
-- すべてのモデルを形を固定して、ONNX Runtime の CUDA の実行プロバイダーで **CUDA Graph** を有効にして動かし、呼び出しごとの負担を減らしています。
+- すべてのモデルの形を固定し、ONNX Runtime の CUDA の実行プロバイダーで **CUDA Graph** を有効にして動かし、呼び出しごとの負担を減らしています。
 - HuBERT と RMVPE を並列に実行（RMVPE は専用のスレッド）。特徴量の検索（index）は GPU で、各ブロックの新しいフレームだけを探します。
 - fp16 のモデル（`*.fp16.onnx`）にも対応（無ければ fp32）。
 - 処理が間に合わないときのブロック長の自動調整。
 - WASAPI の共有モード。デバイスが対応していれば低遅延のモード（IAudioClient3）を使います。リサンプラーは自前。入力と出力のデバイスの時計のずれを補正します。
-- ノイズゲート、出力の音量を入力に合わせる機能（RMS mix）、入力の倍率、ピークの抑え。
+- ノイズゲート、出力の音量を入力に合わせる機能（RMS mix）、入力の倍率、ピークの抑制。
 - 入力の AI ノイズ抑制（crate `nnnoiseless` による RNNoise）と入力の自動音量（どちらも任意）。
 - ノイズゲートが閉じている間は推論を止めます（GPU を空けるため）。
 - 変換中の声の切り替え、声ごとの設定、声ごとの表示名と画像（任意）。
@@ -32,11 +32,11 @@ RustRVC Client は、**RVC v2** の声のモデルを Python なしで動かす�
 - [docs/MODEL_FORMAT.ja.md](docs/MODEL_FORMAT.ja.md) の形式のモデル（同梱していません）。
 - 変換した声をほかのアプリに渡すには、ふつうは仮想オーディオケーブルが要ります。
 
-画面の文字と CLI の出力は日本語です。Windows では、システムの日本語のフォント（游ゴシックかメイリオ）があれば使います。
+画面の文字と CLI の出力は日本語です。Windows ではシステムの日本語のフォント（游ゴシックかメイリオ）があれば使います。
 
 ## Release から入れる
 
-各 Release には zip `RustRVC_Client-<版>-windows-x64.zip` が付いています。中身は `rustrvc.exe`・`rustrvc-cli.exe`・README・`LICENSE`・`THIRD_PARTY_NOTICES.md`・`THIRD_PARTY_LICENSES.txt`（実行ファイルに組み込まれる Rust の crate のライセンスの全文）です。実行ファイルは、Release に書いたコミットから GitHub Actions でビルドしています。
+各 Release には zip `RustRVC_Client-<版>-windows-x64.zip` が付いています。中身は `rustrvc.exe`・`rustrvc-cli.exe`・README・`LICENSE`・`THIRD_PARTY_NOTICES.md`・`THIRD_PARTY_LICENSES.txt`（実行ファイルに組み込まれる Rust の crate のライセンスの全文）です。実行ファイルは Release に書いたコミットから GitHub Actions でビルドしています。
 
 1. zip をフォルダに展開します。
 2. [ビルド](#ビルド) に書いたとおり、ONNX Runtime GPU 1.32・CUDA 13・cuDNN 9 を入れます（`onnxruntime.dll` とその CUDA の実行プロバイダーの DLL を `rustrvc.exe` の隣に置くか、`ORT_DYLIB_PATH` を設定します）。
@@ -56,7 +56,7 @@ crate `ort` は `load-dynamic` の feature でビルドします。ONNX Runtime 
 1. 環境変数 `ORT_DYLIB_PATH`（`onnxruntime.dll` の絶対パス）
 2. 実行ファイルの隣の `onnxruntime.dll`
 
-ONNX Runtime GPU 1.32 を使ってください。そのパッケージの CUDA の実行プロバイダーの DLL を `onnxruntime.dll` の隣に置き、CUDA 13 と cuDNN 9 の DLL を Windows が見つけられるようにします（`PATH` に入れるなど）。CUDA の実行プロバイダーを使えないときは、変換の開始がエラーになります（黙って CPU に切り替えることはしません）。
+ONNX Runtime GPU 1.32 を使ってください。そのパッケージの CUDA の実行プロバイダーの DLL を `onnxruntime.dll` の隣に置き、CUDA 13 と cuDNN 9 の DLL を Windows が見つけられるようにします（`PATH` に入れるなど）。CUDA の実行プロバイダーを使えないときは、変換の開始がエラーになります（知らせずに CPU に切り替えることはしません）。
 
 単体テスト：`cargo test --release`。
 
@@ -64,9 +64,9 @@ ONNX Runtime GPU 1.32 を使ってください。そのパッケージの CUDA �
 
 **モデルは同梱していません。** 自分が権利を持つ、または使用を許された声のモデルを用意し、[docs/MODEL_FORMAT.ja.md](docs/MODEL_FORMAT.ja.md) の形式の ONNX に自分で変換して使ってください。基本モデルの HuBERT と RMVPE の ONNX も要ります。
 
-他人の声を、その人の許可なく使わないでください。使うモデルのライセンスの条件にも従ってください。
+他人の声をその人の許可なく使わないでください。使うモデルのライセンスの条件にも従ってください。
 
-フォルダの形：
+フォルダの形は次のとおりです。
 
 ```
 models/
@@ -82,7 +82,7 @@ models/
       icon.png           任意
 ```
 
-画面は、実行ファイルの隣の `models/` を探します。そのフォルダが無ければ、実行ファイルから見て `../../models` を、中に `voices/` があるときだけ使います（`target/release/` から動かすときは、リポジトリの直下の `models/` に当たります）。ほかの場所は `rustrvc.json` の `models_dir` で指定できます。
+画面は実行ファイルの隣の `models/` を探します。そのフォルダが無ければ、実行ファイルから見て `../../models` を、中に `voices/` があるときだけ使います（`target/release/` から動かすときは、リポジトリの直下の `models/` に当たります）。ほかの場所は `rustrvc.json` の `models_dir` で指定できます。
 
 ## モデルの変換
 
@@ -91,9 +91,9 @@ models/
 次の物が要ります。
 
 - Python 3.10 以降と、`tools/requirements.txt` のパッケージ（`pip install -r tools/requirements.txt`。PyTorch は CPU 版で足ります）。
-- [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で取ってきてください。スクリプトは、その合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
+- [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で入手してください。スクリプトはその合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
 - 基本モデルのファイル `hubert_base.pt` と `rmvpe.pt`（RVC WebUI 用に配布されている物）。
-- 自分の声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
+- 自分の声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも要ります。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
 
 ```
 cd tools
@@ -101,22 +101,22 @@ python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --o
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
 
-**コマンドの代わりに画面で操作する。** `tools/` で `python convert_gui.py` を実行します（`requirements.txt` を入れた Python で）。RVC WebUI のフォルダを入れ、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは自分の声を変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
+**コマンドの代わりに画面で操作する。** `requirements.txt` のパッケージを入れた Python で、`tools/` から `python convert_gui.py` を実行します。RVC WebUI のフォルダを指定し、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは自分の声を変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
 
-`make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、試しの入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
+`make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、テスト用の入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
 
-- チェックポイントは `torch.load(..., weights_only=True)` で読み（PyTorch は 2.6 以降を使ってください。それより前の版には、これをすり抜ける方法が知られています。それより前の版では、スクリプトは読み込まずに止まります）、各ファイルの SHA-256 を表示します。それでも、信頼できる入手先から得た、信頼できるファイルだけを変換してください。
-- index は、faiss の `IndexFlatL2` のファイルならそのまま読めます。ほかの種類の faiss の index（RVC WebUI が書く IVF の index など）は、任意のパッケージ `faiss-cpu` が要ります。特徴量の行列の `.npy` も使えます。点が 20 万を超えるときは、RVC WebUI と同じく k-means で 1 万点にまとめます（`--no-kmeans` で止められます）。
+- チェックポイントは `torch.load(..., weights_only=True)` で読み（PyTorch は 2.6 以降を使ってください。それより前のバージョンには、これをすり抜ける方法が知られています。それより前のバージョンでは、スクリプトは読み込まずに止まります）、各ファイルの SHA-256 を表示します。それでも、信頼できる入手先から得た、信頼できるファイルだけを変換してください。
+- index は faiss の `IndexFlatL2` のファイルならそのまま読めます。ほかの種類の faiss の index（RVC WebUI が書く IVF の index など）は、任意のパッケージ `faiss-cpu` が要ります。特徴量の行列の `.npy` も使えます。点が 20 万を超えるときは、RVC WebUI と同じく k-means で 1 万点にまとめます（`--no-kmeans` で止められます）。
 
 ## 画面の使い方
 
-`rustrvc.exe` を起動します（`ORT_DYLIB_PATH` を設定するか、`onnxruntime.dll` を隣に置く）。開始のボタンで、モデルを読み込んで変換を始めます（読み込みに数秒かかります）。停止のボタンで止めます。
+`ORT_DYLIB_PATH` を設定するか `onnxruntime.dll` を隣に置いてから、`rustrvc.exe` を起動します。開始のボタンで、モデルを読み込んで変換を始めます（読み込みに数秒かかります）。停止のボタンで止めます。
 
-主な項目：
+主な項目は次のとおりです。
 
 | 項目 | 既定 | 内容 |
 |---|---|---|
-| 声のモデル | — | `models/voices/` の中のフォルダ（`display.json` があれば表示名）。変換中も選べ、裏で新しい声を読み込んで切り替えます |
+| 声のモデル | — | `models/voices/` の中のフォルダ（`display.json` があれば表示名）。変換中も選べ、バックグラウンドで新しい声を読み込んで切り替えます |
 | キー（半音） | 0 | 声の高さ（−24〜+24） |
 | 声の寄せ具合 | 0.75 | index の割合（0〜1）。学習した声の特徴にどれだけ寄せるか。`index_knn.onnx` が要ります |
 | 子音の保護 | 0.33 | 息や子音を元の声に近いまま残す度合い（protect、0〜0.5） |
@@ -132,7 +132,7 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 
 画面は起動のときに `nvidia-smi --query-gpu=index,name --format=csv,noheader` を実行して、GPU の項目に出す一覧を得ます。`nvidia-smi` が無いときや 5 秒以内に返らないときは、一覧は「GPU 0」だけになります。GPU は名前で覚えます。
 
-画面と CLI は、起動のときに自分のプロセスの環境変数 `CUDA_DEVICE_ORDER` を `PCI_BUS_ID` にします（自分で設定した値は置き換わります）。そのため、CUDA のデバイスの番号は `nvidia-smi` の並びになります。
+画面と CLI は起動のときに、自分のプロセスの環境変数 `CUDA_DEVICE_ORDER` を `PCI_BUS_ID` にします（すでに設定してある値は置き換わります）。そのため、CUDA のデバイスの番号は `nvidia-smi` の並びになります。
 
 キー・声の寄せ具合・子音の保護・ノイズゲート・入力の音量・音量を合わせるは、声ごとに覚えます。
 
@@ -140,9 +140,9 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 
 ### 設定ファイル `rustrvc.json`
 
-画面は、設定を実行ファイルの隣の `rustrvc.json` に自動で保存します。壊れていた場合は既定の値で起動し、元のファイルを `rustrvc.json.bad` として残します。デバイスの ID や個人の設定が入るので、`.gitignore` で Git から外してあります。
+画面は設定を実行ファイルの隣の `rustrvc.json` に自動で保存します。このファイルが壊れていた場合は既定の値で起動し、元のファイルを `rustrvc.json.bad` として残します。デバイスの ID や個人の設定が入るので、`.gitignore` で Git から外してあります。
 
-例（値は説明のための物です）：
+例を示します（値は説明のための物です）。
 
 ```json
 {
@@ -181,7 +181,7 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 ```
 
 - `models_dir` が空なら既定の場所です。`input_id`・`output_id`・`monitor_id` は WASAPI のデバイスの ID です（`null` はシステムの既定・使わない）。
-- 範囲外の値は、読み込むときに直します。
+- 範囲外の値は読み込むときに直します。
 - 環境変数 `RUSTRVC_SETTINGS` で、別の設定ファイルを使えます。
 
 ## CLI の使い方
@@ -198,16 +198,16 @@ rustrvc-cli offline <base_dir> <voice_dir> <入力.wav> <出力.wav> [オプシ�
 - `live`：`--seconds` の秒数（既定 10 秒）だけリアルタイム変換します。`--in`・`--out` にはデバイスの名前の一部を書きます（当てはまるデバイスが 1 つだけになるように）。省くと Windows の既定の入力・出力のデバイスを使います。
 - `offline`：ファイル全体を一度に変換します。声のフォルダに `synth.onnx` が要ります。
 - `<base_dir>` は `models/base`、`<voice_dir>` は `models/voices/<名前>` です。
-- 入力の WAV は 16kHz だけに対応しています（複数のチャンネルは平均します）。出力は、声のサンプリングレートの 32 bit float の WAV です。
+- 入力の WAV は 16kHz だけに対応しています（複数のチャンネルは平均します）。出力は声のサンプリングレートの 32 bit float の WAV です。
 - 共通のオプション：`--key N`、`--gpu N`（既定 0。番号は `nvidia-smi` の並び）、`--fp32`（`stream`・`live` だけ。fp16 の合成器の代わりに fp32 の物を使う）。
 - `stream`・`live`：`--block MS`、`--crossfade MS`、`--sola MS`、`--tail-margin N`（先読み。10ms のフレーム数）、`--gate X`、`--input-gain X`、`--rms-mix X`（＝ 1 − 画面の「音量を合わせる」）、`--denoise`、`--agc`、`--agc-max X`、`--no-idle-skip`、`--no-parallel`（HuBERT と RMVPE を別スレッドで同時に動かさず、順に動かす）。
 - `stream`・`offline`：`--index-rate R`、`--protect P`。`--cpu` で CPU で動かします。
 - `stream`：`--extra MS`（文脈の長さ）。
 - `live`：`--monitor <デバイス>`（2 つ目の出力）、`--gain X`（出力の音量）、`--bypass`（素通し）、`--auto-block`、`--no-index`、`--no-low-latency`、`--prefill MS`（開始のときに出力のバッファに入れておく無音。推論の時間のゆれを吸収する。既定 20）、`--target-periods N`（出力のデバイスに溜める量。デバイスの周期の何倍か。既定 2）。
 
-診断用のコマンドとオプション（不具合の切り分け用。ふだんは使いません）：
+次は診断用のコマンドとオプションです。不具合の切り分けに使うもので、ふだんは使いません。
 
-- `rustrvc-cli cable-test --in <デバイス> --out <デバイス>`：出力にクリックを出し、入力に戻るまでの時間を測ります（仮想ケーブルなどで出力を入力に戻してください）。変換はしません。
+- `rustrvc-cli cable-test --in <デバイス> --out <デバイス>`：出力にクリックを出し、入力に戻るまでの時間を測ります。変換はしません。使う前に、仮想ケーブルなどで出力を入力に戻してください。
 - `live --measure-loop`：出力を入力に戻した状態で、変換した声の代わりにクリックを出し、折り返しの時間と変換の遅延の見積もりを出します。
 - `live --record <ファイル.wav>`：変換した音を、終わるときに WAV（声のサンプリングレート）に書きます。`--bypass` の間は、代わりにマイクの入力そのもの（AI ノイズ抑制・自動音量をオンにしていれば、それを掛けた後の音）を記録します。同じ名前のファイルがあれば確認せずに上書きし、長さの上限はありません（終わるまで音をメモリーにためます）。
 - `live --play <ファイル.wav> --play-dev <デバイス>`：16kHz の WAV を別の出力デバイス（仮想ケーブルなど）に再生し、マイクの代わりの入力にします。
@@ -216,7 +216,7 @@ rustrvc-cli offline <base_dir> <voice_dir> <入力.wav> <出力.wav> [オプシ�
 
 ## ほかのソフトウェア
 
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を見てください。Release の zip には、Rust の crate のライセンスの全文 `THIRD_PARTY_LICENSES.txt` も入れています。推論の処理は [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)（MIT ライセンス）の方式に合わせています。
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を見てください。Release の zip には Rust の crate のライセンスの全文 `THIRD_PARTY_LICENSES.txt` も入れています。推論の処理は [Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)（MIT ライセンス）の方式に合わせています。
 
 ## ライセンス
 
