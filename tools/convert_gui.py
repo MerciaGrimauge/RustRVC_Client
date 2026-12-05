@@ -46,7 +46,7 @@ TEXTS = {
         "信頼できる入手先のファイルだけを使ってください。",
         "base_out": "出力先のフォルダ",
         "base_out_hint": "ふつうは models\\base のままにします。",
-        "voice_intro": "自分の声のモデル（RVC v2・F0 あり）を、このソフトで使える形に変換します。",
+        "voice_intro": "声のモデル（RVC v2・F0 あり）を、このソフトで使える形に変換します。",
         "voice_pth_note": "声のモデルの .pth には、わざと対応していません。.pth は読み込むときにプログラムが実行され得る形式なので、"
         "安全のためです。重み（.safetensors）と設定（.json）の 2 つのファイルを用意してください。",
         "weights": "重み（.safetensors）",
@@ -108,7 +108,7 @@ TEXTS = {
         "Only use files from a source you trust.",
         "base_out": "Output folder",
         "base_out_hint": "Normally keep it as models\\base.",
-        "voice_intro": "Converts your own voice model (RVC v2 with F0) into the format this software uses.",
+        "voice_intro": "Converts a voice model (RVC v2 with F0) into the format this software uses.",
         "voice_pth_note": "Voice models in the .pth format are intentionally not supported. A .pth file can run code when it is "
         "loaded, so it is refused for your safety. Please prepare the two files: the weights (.safetensors) and the "
         "settings (.json).",

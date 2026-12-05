@@ -177,7 +177,7 @@ PNG だけ・4MiB まで。長い辺が 64px 以下になるよう縮めます�
 
 ## ファイルの作り方
 
-[`tools/`](../tools) の Python のスクリプトで、自分が使う権利を持つ RVC v2 のモデルからこれらのファイルを作れます。`make_base.py`（HuBERT と RMVPE）と `make_voice.py`（声のフォルダ 1 つ）です。別に用意した RVC WebUI のコピーが要ります。README の[モデルの変換](../README.ja.md#モデルの変換)を見てください。上のテンソルの名前と形に合わせて、自分で書き出してもかまいません。声のモデルは safetensors のファイル（と設定の `.json`）から読みます。safetensors はテンソルだけを持つ形式で、読み込むときにコードが実行されません。基本モデルの `hubert_base.pt`・`rmvpe.pt` は PyTorch のチェックポイントで、読み込むときにコードを実行できます。スクリプトはそれを防ぐ `weights_only=True`（PyTorch 2.6 以降）で読みます。基本モデルは信頼できる入手元の物だけを使ってください。
+[`tools/`](../tools) の Python のスクリプトで、RVC v2 のモデルからこれらのファイルを作れます。`make_base.py`（HuBERT と RMVPE）と `make_voice.py`（声のフォルダ 1 つ）です。別に用意した RVC WebUI のコピーが要ります。README の[モデルの変換](../README.ja.md#モデルの変換)を見てください。上のテンソルの名前と形に合わせて、自分で書き出してもかまいません。声のモデルは safetensors のファイル（と設定の `.json`）から読みます。safetensors はテンソルだけを持つ形式で、読み込むときにコードが実行されません。基本モデルの `hubert_base.pt`・`rmvpe.pt` は PyTorch のチェックポイントで、読み込むときにコードを実行できます。スクリプトはそれを防ぐ `weights_only=True`（PyTorch 2.6 以降）で読みます。基本モデルは信頼できる入手元の物だけを使ってください。
 
 | ファイル | スクリプト（`tools/` のモジュール） |
 |---|---|

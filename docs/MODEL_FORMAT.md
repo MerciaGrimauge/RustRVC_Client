@@ -177,7 +177,7 @@ PNG only, up to 4 MiB. It is shrunk to at most 64 px on the long side; square im
 
 ## Creating the files
 
-The Python scripts in [`tools/`](../tools) create these files from an RVC v2 model you have the rights to use: `make_base.py` (HuBERT and RMVPE) and `make_voice.py` (one voice folder). They need a separately obtained copy of RVC WebUI; see [Converting models](../README.md#converting-models) in the README. You can also write your own export, following the tensor names and shapes above. Voice models are read from safetensors files (with a settings `.json`), which hold only tensors and cannot run code when loaded. The base models `hubert_base.pt` and `rmvpe.pt` are PyTorch checkpoints, which can execute code when loaded; the scripts read them with `weights_only=True` (PyTorch 2.6 or later), which guards against that. Only use base model files from a source you trust.
+The Python scripts in [`tools/`](../tools) create these files from an RVC v2 model: `make_base.py` (HuBERT and RMVPE) and `make_voice.py` (one voice folder). They need a separately obtained copy of RVC WebUI; see [Converting models](../README.md#converting-models) in the README. You can also write your own export, following the tensor names and shapes above. Voice models are read from safetensors files (with a settings `.json`), which hold only tensors and cannot run code when loaded. The base models `hubert_base.pt` and `rmvpe.pt` are PyTorch checkpoints, which can execute code when loaded; the scripts read them with `weights_only=True` (PyTorch 2.6 or later), which guards against that. Only use base model files from a source you trust.
 
 | File | Script (module in `tools/`) |
 |---|---|

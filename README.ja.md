@@ -4,7 +4,7 @@
 
 RustRVC Client は **RVC v2** の声のモデルを Python なしで動かす、Windows 用のリアルタイムのボイスチェンジャーです。Rust で書かれており、ONNX のモデルを ONNX Runtime（CUDA）で動かします。音声の入出力は WASAPI です。画面（`rustrvc`）とコマンドラインのツール（`rustrvc-cli`）があります。
 
-このリポジトリにはソースコードが入っています。Windows 用の実行ファイルは [Releases](../../releases) に付けています（[Release から入れる](#release-から入れる)）。DLL・基本モデル・声のモデルはリポジトリにも Release にも入っていません。自分のモデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
+このリポジトリにはソースコードが入っています。Windows 用の実行ファイルは [Releases](../../releases) に付けています（[Release から入れる](#release-から入れる)）。DLL・基本モデル・声のモデルはリポジトリにも Release にも入っていません。モデルを変換する Python のスクリプトは `tools/` にあります（[モデルの変換](#モデルの変換)）。
 
 ## 特徴
 
@@ -68,11 +68,7 @@ ONNX Runtime GPU 1.32 を使ってください。そのパッケージの CUDA �
 
 ## モデル
 
-**モデルは同梱していません。** ~~自分が権利を持つ、または使用を許された声のモデルを用意し~~RVCクライアントの管轄でないので文言削除。
-[docs/MODEL_FORMAT.ja.md](docs/MODEL_FORMAT.ja.md) の形式の ONNX に自分で変換して使ってください。基本モデルの HuBERT と RMVPE の ONNX も要ります。
-
-~~他人の声をその人の許可なく使わないでください。使うモデルのライセンスの条件にも従ってください。~~
-RVCクライアントの管轄でないので文言削除。
+**モデルは同梱していません。** 声のモデルを用意し、[docs/MODEL_FORMAT.ja.md](docs/MODEL_FORMAT.ja.md) の形式の ONNX に自分で変換して使ってください。基本モデルの HuBERT と RMVPE の ONNX も要ります。
 
 フォルダの形は次のとおりです。
 
@@ -101,7 +97,7 @@ models/
 - Python 3.10 以降と、`tools/requirements.txt` のパッケージ（`pip install -r tools/requirements.txt`。PyTorch は CPU 版で足ります）。Python は 3.12 と 3.13 で動くことを確かめています。2026 年 12 月の時点では、Python 3.15 用の `onnxruntime` と `faiss-cpu` のパッケージが無いため、3.15 では入れられません。
 - [RVC WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) の手元のコピー。**同梱していません**。自分で入手してください。ブランチ `20240604`（コミット `d60cd3d`）で確かめています。最新の `main` には、スクリプトが使う `infer/lib/infer_pack/models_onnx.py` と `infer/lib/rmvpe.py` が無いので使えません。スクリプトはその合成器と RMVPE のコードを import します。フォルダは `--rvc-webui <フォルダ>` か、環境変数 `RVC_WEBUI_DIR` で指定します。
 - 基本モデルのファイル `hubert_base.pt` と `rmvpe.pt`（RVC WebUI 用に配布されている物）。
-- 自分の声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも要ります。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
+- 声のモデルの 2 つのファイル：重みの `.safetensors` と、`config`・`version`・`f0`・`sr` を書いた設定の `.json`（RVC v2・F0 あり）。`.index` のファイルがあれば、それも要ります。声のモデルの `.pth` には、スクリプトでも下の画面でも、わざと対応していません。`.pth` は読み込むときにプログラムが実行され得る形式だからです。
 
 ```
 cd tools
@@ -109,7 +105,7 @@ python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --o
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
 
-**コマンドの代わりに画面で操作する。** `requirements.txt` のパッケージを入れた Python で、`tools/` から `python convert_gui.py` を実行します。RVC WebUI のフォルダを指定し、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは自分の声を変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
+**コマンドの代わりに画面で操作する。** `requirements.txt` のパッケージを入れた Python で、`tools/` から `python convert_gui.py` を実行します。RVC WebUI のフォルダを指定し、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは声のモデルを変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
 
 `make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、テスト用の入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
 

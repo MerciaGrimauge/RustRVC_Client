@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 RustRVC Client is a real-time voice changer for Windows that runs **RVC v2** voice models without Python. It is written in Rust and runs ONNX models with ONNX Runtime (CUDA). Audio is captured and played with WASAPI. It has a GUI (`rustrvc`) and a command-line tool (`rustrvc-cli`).
 
-This repository contains the source code. Windows executables are attached to the [Releases](../../releases) (see [Installing from a release](#installing-from-a-release)). DLLs, base models and voice models are not included in the repository or in the releases. Python scripts for converting your own models are in `tools/` (see [Converting models](#converting-models)).
+This repository contains the source code. Windows executables are attached to the [Releases](../../releases) (see [Installing from a release](#installing-from-a-release)). DLLs, base models and voice models are not included in the repository or in the releases. Python scripts for converting models are in `tools/` (see [Converting models](#converting-models)).
 
 ## Features
 
@@ -68,9 +68,7 @@ Unit tests: `cargo test --release`.
 
 ## Models
 
-**No models are included.** Prepare a voice model that you own or are permitted to use, and convert it yourself to the ONNX format described in [docs/MODEL_FORMAT.md](docs/MODEL_FORMAT.md). You also need ONNX versions of the HuBERT and RMVPE base models.
-
-Do not use another person's voice without their permission, and follow the license terms of every model you use.
+**No models are included.** Prepare a voice model and convert it yourself to the ONNX format described in [docs/MODEL_FORMAT.md](docs/MODEL_FORMAT.md). You also need ONNX versions of the HuBERT and RMVPE base models.
 
 Folder layout:
 
@@ -107,7 +105,7 @@ python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --o
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
 
-**Using a window instead of commands.** Run `python convert_gui.py` in `tools/` (with the same Python where you installed `requirements.txt`). Set the RVC WebUI folder, choose the files and folders, then press the convert button; the output of the scripts is shown in the window's log, and a running conversion can be cancelled. The **Base models** tab converts `hubert_base.pt` and `rmvpe.pt` (needed once). The **Voice model** tab converts your voice: the weights (`.safetensors`), the settings (`.json`), an optional `.index` (a `.npy` feature matrix can also be chosen), the voice name (folder name), an optional display name, and the output folder. Options such as making the fp16 version, making `synth.onnx`, k-means reduction of large indexes and checking the output against the original model are under "Show detailed settings". The window is shown in Japanese or English depending on the Windows language, and can be switched.
+**Using a window instead of commands.** Run `python convert_gui.py` in `tools/` (with the same Python where you installed `requirements.txt`). Set the RVC WebUI folder, choose the files and folders, then press the convert button; the output of the scripts is shown in the window's log, and a running conversion can be cancelled. The **Base models** tab converts `hubert_base.pt` and `rmvpe.pt` (needed once). The **Voice model** tab converts a voice model: the weights (`.safetensors`), the settings (`.json`), an optional `.index` (a `.npy` feature matrix can also be chosen), the voice name (folder name), an optional display name, and the output folder. Options such as making the fp16 version, making `synth.onnx`, k-means reduction of large indexes and checking the output against the original model are under "Show detailed settings". The window is shown in Japanese or English depending on the Windows language, and can be switched.
 
 `make_base.py` writes `hubert.onnx`, `rmvpe.onnx` and their fp16 variants. `make_voice.py` writes `config.json`, `synth_stream.onnx`, `synth_stream.fp16.onnx`, `synth.onnx`, `index_knn.onnx` and `display.json` (see `--help` for options such as `--no-fp16`). Each fp32 ONNX model is run on test inputs and compared with the PyTorch original (the index with a NumPy reference), and the maximum difference is printed (`make_voice.py --no-verify` skips the voice checks). The fp16 variants (`make_fp16.py`) are not compared numerically; they are only validated with the ONNX model checker after conversion.
 
