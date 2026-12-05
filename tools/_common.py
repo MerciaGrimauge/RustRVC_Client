@@ -2,11 +2,13 @@
 
 import hashlib
 import os
+import re
 import sys
 import types
 from pathlib import Path
 
 ENV_RVC_WEBUI = "RVC_WEBUI_DIR"
+MIN_TORCH = (2, 6)
 
 
 def add_rvc_webui_to_path(rvc_webui_dir=None):
@@ -54,14 +56,25 @@ def _install_fairseq_stub():
     torch.serialization.add_safe_globals([(Dictionary, "fairseq.data.dictionary.Dictionary")])
 
 
+def torch_version_ok(version) -> bool:
+    """True for PyTorch 2.6 or later (earlier versions have a known way around weights_only=True)."""
+    m = re.match(r"(\d+)\.(\d+)", str(version))
+    return bool(m) and (int(m[1]), int(m[2])) >= MIN_TORCH
+
+
 def load_checkpoint(path, fairseq=False):
     """Load a PyTorch checkpoint with weights_only=True (no arbitrary code execution on unpickling).
 
     Only load files you trust. The sha256 is printed so it can be compared with the hash published
-    by the source of the file.
+    by the source of the file. Stops without loading when PyTorch is older than 2.6.
     """
     import torch
 
+    if not torch_version_ok(torch.__version__):
+        raise SystemExit(
+            f"PyTorch {MIN_TORCH[0]}.{MIN_TORCH[1]} or later is required to load checkpoints "
+            f"(found {torch.__version__}). Earlier versions have a known way around weights_only=True."
+        )
     path = Path(path)
     print(f"  loading {path.name} (sha256 {sha256_of(path)})")
     if fairseq:

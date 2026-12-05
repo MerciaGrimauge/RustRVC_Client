@@ -213,12 +213,27 @@ def is_unsafe_voice_file(path):
     return any(name.endswith(s) for s in UNSAFE_VOICE_SUFFIXES)
 
 
+def _looks_like_safetensors(head, size):
+    """A safetensors file starts with the header length (u64, little endian) and a JSON header."""
+    if len(head) < 9:
+        return False
+    length = int.from_bytes(head[:8], "little")
+    return 2 <= length <= size - 8 and head[8:9] == b"{"
+
+
 def looks_like_pickle_or_zip(path):
-    """Look at the first bytes only (no loading): PyTorch .pth files are zip archives or raw pickles."""
+    """Look at the first bytes only (no loading): PyTorch .pth files are zip archives or raw pickles.
+
+    A safetensors file is recognised first: its header length can start with the byte 0x80,
+    the same first byte as a pickle.
+    """
     try:
+        size = os.path.getsize(path)
         with open(path, "rb") as f:
-            head = f.read(4)
+            head = f.read(9)
     except OSError:
+        return False
+    if _looks_like_safetensors(head, size):
         return False
     return head.startswith(b"PK\x03\x04") or head[:1] == b"\x80"
 

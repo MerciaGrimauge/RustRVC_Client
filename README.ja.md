@@ -105,7 +105,7 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 
 `make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、試しの入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
 
-- チェックポイントは `torch.load(..., weights_only=True)` で読み（PyTorch は 2.6 以降を使ってください。それより前の版には、これをすり抜ける方法が知られています）、各ファイルの SHA-256 を表示します。それでも、信頼できる入手先から得た、信頼できるファイルだけを変換してください。
+- チェックポイントは `torch.load(..., weights_only=True)` で読み（PyTorch は 2.6 以降を使ってください。それより前の版には、これをすり抜ける方法が知られています。それより前の版では、スクリプトは読み込まずに止まります）、各ファイルの SHA-256 を表示します。それでも、信頼できる入手先から得た、信頼できるファイルだけを変換してください。
 - index は、faiss の `IndexFlatL2` のファイルならそのまま読めます。ほかの種類の faiss の index（RVC WebUI が書く IVF の index など）は、任意のパッケージ `faiss-cpu` が要ります。特徴量の行列の `.npy` も使えます。点が 20 万を超えるときは、RVC WebUI と同じく k-means で 1 万点にまとめます（`--no-kmeans` で止められます）。
 
 ## 画面の使い方
