@@ -1,10 +1,12 @@
 """Shared helpers for the conversion tools: locating RVC WebUI and loading checkpoints."""
 
+import builtins
 import hashlib
 import os
 import re
 import sys
 import types
+from contextlib import contextmanager
 from pathlib import Path
 
 ENV_RVC_WEBUI = "RVC_WEBUI_DIR"
@@ -80,6 +82,35 @@ def load_checkpoint(path, fairseq=False):
     if fairseq:
         _install_fairseq_stub()
     return torch.load(str(path), map_location="cpu", weights_only=True)
+
+
+@contextmanager
+def int_safe_clamp():
+    """Let torch.clamp accept a plain int while running a model eagerly (for the PyTorch / ONNX comparisons).
+
+    RVC WebUI's attentions_onnx.py calls torch.clamp on a length that is a tensor while exporting
+    but a plain int when the model runs eagerly, which torch.clamp rejects. Ints are clamped with
+    min/max; every other call goes to the original torch.clamp. Restored on exit.
+    """
+    import torch
+
+    original = torch.clamp
+
+    def clamp(input, min=None, max=None, **kwargs):
+        if isinstance(input, int) and not isinstance(input, bool) and not kwargs:
+            value = input
+            if min is not None:
+                value = builtins.max(value, min)
+            if max is not None:
+                value = builtins.min(value, max)
+            return value
+        return original(input, min, max, **kwargs)
+
+    torch.clamp = clamp
+    try:
+        yield
+    finally:
+        torch.clamp = original
 
 
 def export_onnx(model, args, path, input_names, output_names, dynamic_axes):

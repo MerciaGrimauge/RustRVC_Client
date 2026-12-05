@@ -23,7 +23,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from _common import export_onnx
+from _common import export_onnx, int_safe_clamp
 
 FLOW_CTX = 24  # extra left frames given to the flow before the decoded range
 NAMES = ["phone", "pitch", "pitchf", "sid", "rnd", "noise", "phase0", "len_marker", "ctx_marker"]
@@ -135,7 +135,7 @@ def export_stream(net, config, out_path, verify=True):
         sess = ort.InferenceSession(str(out_path), providers=["CPUExecutionProvider"])
         for T, L, C in ((60, 4, 8), (54, 4, 8), (100, 12, 4), (70, 3, 1)):
             x = _inputs(T, L, C, upp, seed=T + L)
-            with torch.no_grad():
+            with torch.no_grad(), int_safe_clamp():
                 a = model(*x).numpy()
             b = sess.run(None, {n: t.numpy() for n, t in zip(NAMES, x)})[0]
             print(f"  ONNX check T={T} L={L} C={C}: output {b.shape} max abs diff {np.abs(a - b).max():.2e}")

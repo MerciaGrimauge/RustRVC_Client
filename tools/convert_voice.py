@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from _common import export_onnx, sha256_of
+from _common import export_onnx, int_safe_clamp, sha256_of
 
 NAMES = ["phone", "phone_lengths", "pitch", "pitchf", "sid", "rnd"]
 CONFIG_LEN = 18
@@ -148,7 +148,7 @@ def export_offline(net, out_path, verify=True):
             sess = ort.InferenceSession(str(check_path), providers=["CPUExecutionProvider"])
             for frames in (64, 200, 333):
                 x = _dummy_inputs(frames, seed=frames)
-                with torch.no_grad():
+                with torch.no_grad(), int_safe_clamp():
                     a = net(*x).numpy()
                 b = sess.run(None, {n: t.numpy() for n, t in zip(NAMES, x)})[0]
                 print(f"  ONNX check frames={frames}: max abs diff {np.abs(a - b).max():.3e}")
