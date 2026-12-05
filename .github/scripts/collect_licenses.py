@@ -5,6 +5,12 @@ Reads `cargo metadata --format-version 1` (run by this script, or read from a fi
 dependencies; dev-dependencies are skipped) and writes one text file with the license
 files found in each crate's package directory.
 
+The Rust standard library is linked into the executables too, but it is not in the
+dependency graph. The output therefore starts with a section for it, and the notice file
+of the standard library that ships with the Rust toolchain
+(share/doc/rust/COPYRIGHT-library.html) is copied next to the output as
+COPYRIGHT-rust-library.html. It lists the standard library's own dependencies.
+
 Usage:
     python collect_licenses.py OUTPUT [--metadata FILE] [--target TRIPLE] [--offline]
 """
@@ -12,6 +18,7 @@ Usage:
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -36,6 +43,44 @@ SEPARATOR = "=" * 78
 # Standard license texts used for crates whose package contains no license file.
 STANDARD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "licenses")
 STANDARD_TEXTS = {"Apache-2.0": "Apache-2.0.txt", "BSL-1.0": "BSL-1.0.txt"}
+# The Rust project's LICENSE-MIT (https://github.com/rust-lang/rust).
+RUST_MIT_TEXT = "Rust-MIT.txt"
+RUST_COPYRIGHT_NAME = "COPYRIGHT-rust-library.html"
+
+
+def copy_rust_library_notice(output):
+    """Copy the toolchain's COPYRIGHT-library.html next to OUTPUT. Returns the rustc version."""
+    sysroot = subprocess.run(
+        ["rustc", "--print", "sysroot"], check=True, stdout=subprocess.PIPE, text=True
+    ).stdout.strip()
+    version = subprocess.run(
+        ["rustc", "--version"], check=True, stdout=subprocess.PIPE, text=True
+    ).stdout.strip()
+    source = os.path.join(sysroot, "share", "doc", "rust", "COPYRIGHT-library.html")
+    if not os.path.isfile(source):
+        print(f"ERROR the Rust toolchain has no {source}", file=sys.stderr)
+        sys.exit(1)
+    shutil.copyfile(source, os.path.join(os.path.dirname(os.path.abspath(output)), RUST_COPYRIGHT_NAME))
+    return version
+
+
+def rust_std_section(rustc_version):
+    lines = [
+        SEPARATOR,
+        "Rust standard library (std, core, alloc and their dependencies)",
+        "License: MIT OR Apache-2.0",
+        "Repository: https://github.com/rust-lang/rust",
+        SEPARATOR,
+    ]
+    text = (
+        f"The executables statically link the Rust standard library of the toolchain used for the build ({rustc_version}).\n"
+        "It is used here under the MIT license, whose text follows. The standard library's own\n"
+        "dependencies (for example hashbrown) and their license notices are listed in\n"
+        f"{RUST_COPYRIGHT_NAME}, copied from that toolchain (share/doc/rust/COPYRIGHT-library.html).\n\n"
+        "--- LICENSE-MIT of the Rust project ---\n\n"
+        + read_text(os.path.join(STANDARD_DIR, RUST_MIT_TEXT))
+    )
+    return "\n".join(lines) + "\n\n" + text
 
 
 def choose_standard_license(expression):
@@ -131,9 +176,12 @@ def main():
     root = packages[root_id]
     crates = sorted((packages[i] for i in ids), key=lambda p: (p["name"], p["version"]))
 
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+    rustc_version = copy_rust_library_notice(args.output)
+
     missing = []
     unhandled = []
-    sections = []
+    sections = [rust_std_section(rustc_version)]
     for p in crates:
         package_dir = os.path.dirname(p["manifest_path"])
         license_name = p.get("license") or "(not specified)"
@@ -176,6 +224,8 @@ def main():
         "Full license texts of the Rust crates compiled into the executables",
         f"(target {args.target}; generated from Cargo.lock with cargo metadata).",
         "For crates offered under a choice of licenses, all texts in the package are included.",
+        "The first section covers the Rust standard library, which is linked into the executables",
+        f"but is not a crate in Cargo.lock (see also {RUST_COPYRIGHT_NAME}).",
         "",
         f"Crates: {len(crates)}",
         "",
@@ -183,7 +233,6 @@ def main():
     header += [f"  {p['name']} {p['version']}  ({p.get('license') or 'not specified'})" for p in crates]
     header.append("")
 
-    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     with open(args.output, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(header) + "\n" + "\n".join(sections))
 

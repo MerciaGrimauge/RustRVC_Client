@@ -82,7 +82,7 @@ jobs:
           mkdir -p "${dir}"
           cp target/release/rustrvc.exe target/release/rustrvc-cli.exe "${dir}/"
           cp LICENSE THIRD_PARTY_NOTICES.md README.md README.ja.md "${dir}/"
-          mv dist/THIRD_PARTY_LICENSES.txt "${dir}/"
+          mv dist/THIRD_PARTY_LICENSES.txt dist/COPYRIGHT-rust-library.html "${dir}/"
           pwsh -NoProfile -Command "Compress-Archive -Path 'dist/${name}' -DestinationPath 'dist/${name}.zip'"
           (cd dist && sha256sum "${name}.zip")
           echo "name=${name}" >> "$GITHUB_OUTPUT"
