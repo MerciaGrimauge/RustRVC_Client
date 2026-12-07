@@ -105,16 +105,16 @@ python make_base.py --hubert path/to/hubert_base.pt --rmvpe path/to/rmvpe.pt --o
 python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to/my_voice.json --index path/to/my_voice.index --out ../models/voices --name my_voice --display-name "My Voice" --rvc-webui path/to/RVC-WebUI
 ```
 
-**コマンドの代わりに画面で操作する。** `requirements.txt` のパッケージを入れた Python で、`tools/` から `python convert_gui.py` を実行します。RVC WebUI のフォルダを指定し、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは声のモデルを変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかは、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
+**コマンドの代わりに画面で操作する。** `requirements.txt` のパッケージを入れた Python で、`tools/` から `python convert_gui.py` を実行します。RVC WebUI のフォルダを指定し、ファイルとフォルダを選んで変換のボタンを押すと、スクリプトの出力が画面のログに流れます。変換の途中で中止もできます。「基本モデル」のタブでは `hubert_base.pt` と `rmvpe.pt` を変換します（最初に 1 回だけ）。「声のモデル」のタブでは声のモデルを変換します。選ぶのは、重み（`.safetensors`）・設定（`.json`）・任意の `.index`（特徴量の行列の `.npy` も選べます）・声の名前（フォルダ名）・任意の表示名・出力先のフォルダです。fp16 版や `synth.onnx` を作るか、大きな index を k-means で縮めるか、変換の後に元のモデルと出力を比べるかの設定は、「詳細な設定を表示」にあります。画面の言葉は Windows の言語に合わせて日本語か英語になり、切り替えもできます。
 
-`make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX は、テスト用の入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
+`make_base.py` は `hubert.onnx`・`rmvpe.onnx` とその fp16 版を書き出します。`make_voice.py` は `config.json`・`synth_stream.onnx`・`synth_stream.fp16.onnx`・`synth.onnx`・`index_knn.onnx`・`display.json` を書き出します（`--no-fp16` などの指定は `--help` を見てください）。fp32 の各 ONNX はテスト用の入力で PyTorch の元のモデル（index は NumPy で計算した参照）と出力を比べ、最大の差を表示します（`make_voice.py --no-verify` で声の確認を省けます）。fp16 版（`make_fp16.py`）は数値の比較をせず、変換の後に ONNX のモデルの検査（checker）を通すだけです。
 
 - チェックポイントは `torch.load(..., weights_only=True)` で読み（PyTorch は 2.6 以降を使ってください。それより前のバージョンには、これをすり抜ける方法が知られています。それより前のバージョンでは、スクリプトは読み込まずに止まります）、各ファイルの SHA-256 を表示します。それでも、信頼できる入手先から得た、信頼できるファイルだけを変換してください。
 - index は faiss の `IndexFlatL2` のファイルならそのまま読めます。ほかの種類の faiss の index（RVC WebUI が書く IVF の index など）は、任意のパッケージ `faiss-cpu` が要ります。特徴量の行列の `.npy` も使えます。点が 20 万を超えるときは、RVC WebUI と同じく k-means で 1 万点にまとめます（`--no-kmeans` で止められます）。
 
 ## 画面の使い方
 
-`ORT_DYLIB_PATH` を設定するか `onnxruntime.dll` を隣に置いてから、`rustrvc.exe` を起動します。開始のボタンで、モデルを読み込んで変換を始めます（読み込みに数秒かかります）。停止のボタンで止めます。
+`ORT_DYLIB_PATH` を設定するか `onnxruntime.dll` を隣に置いてから、`rustrvc.exe` を起動します。開始のボタンでモデルを読み込んで変換を始めます（読み込みに数秒かかります）。停止のボタンで止めます。
 
 主な項目は次のとおりです。
 
@@ -132,13 +132,13 @@ python make_voice.py --safetensors path/to/my_voice.safetensors --config path/to
 | 音量を合わせる | 0.5 | 出力の音量の起伏を、入力の起伏にどれだけ寄せるか（0〜1） |
 | 素通し | オフ | 変換せずに、マイクの音をそのまま出します |
 
-詳細設定には、つなぎ方（クロスフェード・SOLA）、先読み（なし・10ms・20ms。遅延が同じだけ増えます）、AI ノイズ抑制、入力の自動音量とその上限、無音の間は休む、GPU、精度（fp16・fp32）、ブロック長、自動調整、クロスフェードの長さ、低遅延モードがあります。画面で項目の名前にマウスを乗せると、説明が出ます。
+詳細設定にはつなぎ方（クロスフェード・SOLA）、先読み（なし・10ms・20ms。遅延が同じだけ増えます）、AI ノイズ抑制、入力の自動音量とその上限、無音の間は休む、GPU、精度（fp16・fp32）、ブロック長、自動調整、クロスフェードの長さ、低遅延モードがあります。画面で項目の名前にマウスを乗せると、説明が出ます。
 
 画面は起動のときに `nvidia-smi --query-gpu=index,name --format=csv,noheader` を実行して、GPU の項目に出す一覧を得ます。`nvidia-smi` が無いときや 5 秒以内に返らないときは、一覧は「GPU 0」だけになります。GPU は名前で覚えます。
 
 画面と CLI は起動のときに、自分のプロセスの環境変数 `CUDA_DEVICE_ORDER` を `PCI_BUS_ID` にします（すでに設定してある値は置き換わります）。そのため、CUDA のデバイスの番号は `nvidia-smi` の並びになります。
 
-キー・声の寄せ具合・子音の保護・ノイズゲート・入力の音量・音量を合わせるは、声ごとに覚えます。
+「キー」「声の寄せ具合」「子音の保護」「ノイズゲート」「入力の音量」「音量を合わせる」の値は、声ごとに覚えます。
 
 入力と出力のデバイスが同じ仮想ケーブルの両端のときは、ループになるので開始しません。
 
